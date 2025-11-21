@@ -113,6 +113,21 @@ namespace DotLink.Infrastructure.Migrations
                     b.ToTable("PostVotes");
                 });
 
+            modelBuilder.Entity("DotLink.Domain.Entities.Role", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Roles");
+                });
+
             modelBuilder.Entity("DotLink.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -179,6 +194,21 @@ namespace DotLink.Infrastructure.Migrations
                     b.HasIndex("FolloweeId");
 
                     b.ToTable("UserFollows");
+                });
+
+            modelBuilder.Entity("DotLink.Domain.Entities.UserRole", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("UserRoles");
                 });
 
             modelBuilder.Entity("DotLink.Domain.Entities.Comment", b =>
@@ -256,6 +286,25 @@ namespace DotLink.Infrastructure.Migrations
                     b.Navigation("Follower");
                 });
 
+            modelBuilder.Entity("DotLink.Domain.Entities.UserRole", b =>
+                {
+                    b.HasOne("DotLink.Domain.Entities.Role", "Role")
+                        .WithMany("UserRoles")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DotLink.Domain.Entities.User", "User")
+                        .WithMany("UserRoles")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("DotLink.Domain.Entities.Comment", b =>
                 {
                     b.Navigation("Replies");
@@ -268,6 +317,11 @@ namespace DotLink.Infrastructure.Migrations
                     b.Navigation("PostVotes");
                 });
 
+            modelBuilder.Entity("DotLink.Domain.Entities.Role", b =>
+                {
+                    b.Navigation("UserRoles");
+                });
+
             modelBuilder.Entity("DotLink.Domain.Entities.User", b =>
                 {
                     b.Navigation("Comments");
@@ -277,6 +331,8 @@ namespace DotLink.Infrastructure.Migrations
                     b.Navigation("Following");
 
                     b.Navigation("Posts");
+
+                    b.Navigation("UserRoles");
 
                     b.Navigation("Votes");
                 });

@@ -8,8 +8,9 @@ using BCrypt.Net;
 
 namespace DotLink.Domain.Entities
 {
+
      public class User
-    {
+     {
         public Guid Id { get; init; }
         public string FirstName { get; private set; } = String.Empty;
         public string LastName { get; private set; } = String.Empty;
@@ -19,6 +20,8 @@ namespace DotLink.Domain.Entities
 
         public string? ProfilePictureKey { get; private set; }
         public string? Bio { get; private set; }
+
+        public ICollection<UserRole> UserRoles { get; set; } = new HashSet<UserRole>();
 
         public string? PasswordResetToken { get; private set; }
         public DateTime? PasswordResetTokenExpiry { get; private set; }

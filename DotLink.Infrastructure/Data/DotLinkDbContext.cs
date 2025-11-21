@@ -20,6 +20,8 @@ namespace DotLink.Infrastructure.Data
         public DbSet<Comment> Comments { get; set; }
         public DbSet<PostVote> PostVotes { get; set; }
         public DbSet<UserFollow> UserFollows { get; set; }
+        public DbSet<Role> Roles { get; set; }
+        public DbSet<UserRole> UserRoles { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -98,6 +100,19 @@ namespace DotLink.Infrastructure.Data
                       .HasForeignKey(uf => uf.FolloweeId)
                       .OnDelete(DeleteBehavior.Cascade);
             });
+
+            modelBuilder.Entity<UserRole>(entity =>
+            {
+                entity.HasKey(ur => new { ur.UserId, ur.RoleId });
+
+                entity.HasOne(ur => ur.User)
+                      .WithMany(u => u.UserRoles)
+                      .HasForeignKey(ur => ur.UserId);
+
+                entity.HasOne(ur => ur.Role)
+                      .WithMany(r => r.UserRoles)
+                      .HasForeignKey(ur => ur.RoleId);
+            });               
 
             base.OnModelCreating(modelBuilder);
         }
