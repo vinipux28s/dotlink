@@ -1,6 +1,8 @@
 ﻿using DotLink.Application.Exceptions;
 using DotLink.Application.Repositories;
+using DotLink.Application.Services;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
@@ -15,11 +17,18 @@ namespace DotLink.Application.Features.Comments.DeleteComment
         private readonly ICommentRepository _commentRepository;
         private readonly IUserRepository _userRepository;
         private readonly ILogger<DeleteCommentCommandHandler> _logger;
-        public DeleteCommentCommandHandler(ICommentRepository commentRepository, ILogger<DeleteCommentCommandHandler> logger, IUserRepository userRepository)
+        private readonly IAuthService _authService;
+
+        public DeleteCommentCommandHandler(
+            ICommentRepository commentRepository,
+            ILogger<DeleteCommentCommandHandler> logger,
+            IUserRepository userRepository,
+            IAuthService authService)
         {
             _commentRepository = commentRepository;
             _logger = logger;
             _userRepository = userRepository;
+            _authService = authService;
         }
         public async Task<Unit> Handle(DeleteCommentCommand request, CancellationToken cancellationToken)
         {

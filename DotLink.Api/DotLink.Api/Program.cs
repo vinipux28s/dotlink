@@ -2,13 +2,16 @@ using DotLink.Application.Configuration;
 using DotLink.Application.Features.Users.RegisterUser;
 using DotLink.Application.PipelineBehaviors;
 using DotLink.Application.Repositories;
+using DotLink.Application.Security.Requirements;
 using DotLink.Application.Services;
 using DotLink.Infrastructure.Data;
+using DotLink.Infrastructure.Identity;
 using DotLink.Infrastructure.Repositories;
 using DotLink.Infrastructure.Services;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -84,7 +87,11 @@ try
             ClockSkew = TimeSpan.Zero
         };
     });
-    builder.Services.AddAuthorization();
+    builder.Services.AddAuthorization(options =>
+    {
+        options.AddPolicy("CanModifyComment", policy =>
+            policy.Requirements.Add(new ModifyCommentRequirement()));
+    });
 
     var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
@@ -96,6 +103,7 @@ try
     builder.Services.AddScoped<IUserRepository, UserRepository>();
     builder.Services.AddScoped<IPostVoteRepository, PostVoteRepository>();
     builder.Services.AddScoped<ICommentRepository, CommentRepository>();
+    builder.Services.AddScoped<IAuthService, AuthService>();
 
     builder.Services.AddTransient<IEmailService, EmailServiceConsole>();
     builder.Services.AddTransient<IDTOMapperService, DTOMapperService>();
@@ -109,6 +117,7 @@ try
 
     builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
+    builder.Services.AddSingleton<IAuthorizationHandler, CommentAuthorizationHandler>();
 
 
     builder.Services.AddControllers();
