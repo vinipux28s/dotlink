@@ -89,7 +89,7 @@ try
     });
     builder.Services.AddAuthorization(options =>
     {
-        options.AddPolicy("CanModifyComment", policy =>
+        options.AddPolicy("CanModifyResource", policy =>
             policy.Requirements.Add(new ModifyResourceRequirement()));
     });
 
@@ -103,7 +103,6 @@ try
     builder.Services.AddScoped<IUserRepository, UserRepository>();
     builder.Services.AddScoped<IPostVoteRepository, PostVoteRepository>();
     builder.Services.AddScoped<ICommentRepository, CommentRepository>();
-    builder.Services.AddScoped<IAuthService, AuthService>();
 
     builder.Services.AddTransient<IEmailService, EmailServiceConsole>();
     builder.Services.AddTransient<IDTOMapperService, DTOMapperService>();
@@ -117,7 +116,7 @@ try
 
     builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
-    builder.Services.AddSingleton<IAuthorizationHandler, CommentAuthorizationHandler>();
+    builder.Services.AddSingleton<IAuthorizationHandler, ResourceAuthorizationHandler>();
 
 
     builder.Services.AddControllers();
