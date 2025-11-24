@@ -28,15 +28,15 @@ namespace DotLink.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("AuthorId")
-                        .HasColumnType("uuid");
-
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("ParentCommentId")
                         .HasColumnType("uuid");
@@ -49,7 +49,7 @@ namespace DotLink.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AuthorId");
+                    b.HasIndex("OwnerId");
 
                     b.HasIndex("ParentCommentId");
 
@@ -64,15 +64,15 @@ namespace DotLink.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("AuthorId")
-                        .HasColumnType("uuid");
-
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -84,7 +84,7 @@ namespace DotLink.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AuthorId");
+                    b.HasIndex("OwnerId");
 
                     b.ToTable("Posts");
                 });
@@ -213,9 +213,9 @@ namespace DotLink.Infrastructure.Migrations
 
             modelBuilder.Entity("DotLink.Domain.Entities.Comment", b =>
                 {
-                    b.HasOne("DotLink.Domain.Entities.User", "Author")
+                    b.HasOne("DotLink.Domain.Entities.User", "Owner")
                         .WithMany("Comments")
-                        .HasForeignKey("AuthorId")
+                        .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -230,7 +230,7 @@ namespace DotLink.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Author");
+                    b.Navigation("Owner");
 
                     b.Navigation("ParentComment");
 
@@ -239,13 +239,13 @@ namespace DotLink.Infrastructure.Migrations
 
             modelBuilder.Entity("DotLink.Domain.Entities.Post", b =>
                 {
-                    b.HasOne("DotLink.Domain.Entities.User", "Author")
+                    b.HasOne("DotLink.Domain.Entities.User", "Owner")
                         .WithMany("Posts")
-                        .HasForeignKey("AuthorId")
+                        .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Author");
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("DotLink.Domain.Entities.PostVote", b =>
