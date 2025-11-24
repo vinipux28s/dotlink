@@ -8,5 +8,5 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace DotLink.Application.Security.Requirements
 {
-    public class ModifyCommentRequirement : IAuthorizationRequirement { }
+    public class ModifyResourceRequirement : IAuthorizationRequirement { }
 }

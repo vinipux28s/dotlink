@@ -90,7 +90,7 @@ try
     builder.Services.AddAuthorization(options =>
     {
         options.AddPolicy("CanModifyComment", policy =>
-            policy.Requirements.Add(new ModifyCommentRequirement()));
+            policy.Requirements.Add(new ModifyResourceRequirement()));
     });
 
     var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");

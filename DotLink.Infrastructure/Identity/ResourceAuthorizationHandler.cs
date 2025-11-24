@@ -11,13 +11,13 @@ using System.Threading.Tasks;
 
 namespace DotLink.Infrastructure.Identity
 {
-    public class CommentAuthorizationHandler :
-    AuthorizationHandler<ModifyCommentRequirement, Comment>
+    public class ResourceAuthorizationHandler :
+    AuthorizationHandler<ModifyResourceRequirement, IUserOwned>
     {
         protected override Task HandleRequirementAsync(
             AuthorizationHandlerContext context,
-            ModifyCommentRequirement requirement,
-            Comment resource)
+            ModifyResourceRequirement requirement,
+            IUserOwned resource)
         {
             if (context.User.IsInRole("Admin"))
             {
