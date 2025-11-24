@@ -46,7 +46,7 @@ namespace DotLink.Application.Features.Comments.DeleteComment
                 throw new DotLinkUnauthorizedAccessException("User not found.");
             }
 
-            if (comment.AuthorId == user.Id)
+            if (comment.OwnerId == user.Id)
             {
                 _logger.LogWarning("User with ID: {UserId} attempted to delete comment with ID: {CommentId} without permission.", request.UserId, request.CommentId);
                 throw new DotLinkUnauthorizedAccessException("You do not have permission to delete this comment.");

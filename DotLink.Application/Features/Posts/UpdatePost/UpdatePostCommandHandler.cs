@@ -26,7 +26,7 @@ namespace DotLink.Application.Features.Posts.UpdatePost
                 throw new DotLinkNotFoundException("Post", request.PostId);
             }
 
-            if (post.AuthorId != request.UserId)
+            if (post.OwnerId != request.UserId)
             {
                 throw new DotLinkUnauthorizedAccessException("Only author is allowed to edit this post.");
             }

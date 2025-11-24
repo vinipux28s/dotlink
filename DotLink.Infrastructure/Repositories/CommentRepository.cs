@@ -31,7 +31,7 @@ namespace DotLink.Infrastructure.Repositories
             var baseQuery = _context.Comments
                 .Where(c => c.PostId == postId)
                 .Where(c => c.ParentCommentId == null)
-                .Include(c => c.Author);
+                .Include(c => c.Owner);
 
             var totalCount = await baseQuery.CountAsync();
 
@@ -51,7 +51,7 @@ namespace DotLink.Infrastructure.Repositories
         {
             var baseQuery = _context.Comments
                 .Where(c => c.ParentCommentId == parentCommentId)
-                .Include(c => c.Author);
+                .Include(c => c.Owner);
 
             var totalCount = await baseQuery.CountAsync();
 

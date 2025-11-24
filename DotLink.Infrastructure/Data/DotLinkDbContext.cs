@@ -28,13 +28,13 @@ namespace DotLink.Infrastructure.Data
             modelBuilder.Entity<User>(entity =>
             {
                 entity.HasMany(u => u.Posts)
-                      .WithOne(p => p.Author)
-                      .HasForeignKey(p => p.AuthorId)
+                      .WithOne(p => p.Owner)
+                      .HasForeignKey(p => p.OwnerId)
                       .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasMany(u => u.Comments)
-                      .WithOne(c => c.Author)
-                      .HasForeignKey(c => c.AuthorId)
+                      .WithOne(c => c.Owner)
+                      .HasForeignKey(c => c.OwnerId)
                       .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasMany(u => u.Votes)

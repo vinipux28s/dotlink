@@ -28,7 +28,7 @@ namespace DotLink.Infrastructure.Identity
             var userId = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
             if (userId == null) return Task.CompletedTask;
 
-            if (resource.AuthorId.ToString() == userId)
+            if (resource.OwnerId.ToString() == userId)
             {
                 context.Succeed(requirement);
             }

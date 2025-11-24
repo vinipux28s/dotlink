@@ -6,13 +6,13 @@ using System.Threading.Tasks;
 
 namespace DotLink.Domain.Entities
 {
-    public class Comment
+    public class Comment : IUserOwned
     {
         public Guid Id { get; init; }
         public string Content { get; private set; } = String.Empty;
 
-        public Guid AuthorId { get; private set; }
-        public User? Author { get; private set; } = null!;
+        public Guid OwnerId { get; private set; }
+        public User? Owner { get; private set; } = null!;
 
         public Guid PostId { get; private set; }
         public Post? Post { get; private set; } = null!;
@@ -26,7 +26,7 @@ namespace DotLink.Domain.Entities
         {
             Id = id;
             Content = content;
-            AuthorId = authorId;
+            OwnerId = authorId;
             PostId = postId;
             ParentCommentId = parentCommentId;
         }

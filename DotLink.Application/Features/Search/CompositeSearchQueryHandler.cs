@@ -103,7 +103,7 @@ namespace DotLink.Application.Features.Search
                 using (var scope = _scopeFactory.CreateScope())
                 {
                     var repo = scope.ServiceProvider.GetRequiredService<IUserRepository>();
-                    var isFollowingAuthor = repo.IsFollowingAsync(currentUserId.Value, post.AuthorId).GetAwaiter().GetResult();
+                    var isFollowingAuthor = repo.IsFollowingAsync(currentUserId.Value, post.OwnerId).GetAwaiter().GetResult();
                     if (isFollowingAuthor) relevanceScore += 0.2; // smaller boost for posts by followed authors
                 }
             }

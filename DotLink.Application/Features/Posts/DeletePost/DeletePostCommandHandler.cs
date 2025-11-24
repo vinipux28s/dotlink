@@ -29,7 +29,7 @@ namespace DotLink.Application.Features.Posts.DeletePost
                 return Unit.Value;
             }
 
-            if (post.AuthorId != request.UserId)
+            if (post.OwnerId != request.UserId)
             {
                 _logger.LogWarning("Unauthorized delete attempt for post {PostId} by user {UserId}", request.PostId, request.UserId);
                 throw new DotLinkUnauthorizedAccessException("Only author is allowed to delete this post.");
