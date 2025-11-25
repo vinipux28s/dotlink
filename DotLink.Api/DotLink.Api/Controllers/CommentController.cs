@@ -17,16 +17,13 @@ namespace DotLink.Api.Controllers
     {
         private readonly IMediator _mediator;
         private readonly ILogger<CommentController> _logger;
-        private readonly IAuthService _authService;
 
         public CommentController(
             IMediator mediator, 
-            ILogger<CommentController> logger,
-            IAuthService authService)
+            ILogger<CommentController> logger)
         {
             _mediator = mediator;
             _logger = logger;
-            _authService = authService;
         }
 
         [HttpPost]

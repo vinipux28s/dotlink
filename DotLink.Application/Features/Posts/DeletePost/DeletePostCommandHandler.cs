@@ -1,10 +1,14 @@
 ﻿using DotLink.Application.Exceptions;
 using DotLink.Application.Repositories;
+using DotLink.Application.Security.Requirements;
+using DotLink.Application.Services;
+using DotLink.Domain.Entities;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging;
 
 namespace DotLink.Application.Features.Posts.DeletePost
 {
@@ -12,11 +16,19 @@ namespace DotLink.Application.Features.Posts.DeletePost
     {
         private readonly IPostRepository _postRepository;
         private readonly ILogger<DeletePostCommandHandler> _logger;
+        private readonly IAuthorizationService _authService;
+        private readonly ICurrentUserService _currentUserService;
 
-        public DeletePostCommandHandler(IPostRepository postRepository, ILogger<DeletePostCommandHandler> logger)
+        public DeletePostCommandHandler(
+            IPostRepository postRepository,
+            ILogger<DeletePostCommandHandler> logger,
+            IAuthorizationService authService,
+            ICurrentUserService currentUserService)
         {
             _postRepository = postRepository;
             _logger = logger;
+            _authService = authService;
+            _currentUserService = currentUserService;
         }
 
         public async Task<Unit> Handle(DeletePostCommand request, CancellationToken cancellationToken)
@@ -29,11 +41,17 @@ namespace DotLink.Application.Features.Posts.DeletePost
                 return Unit.Value;
             }
 
-            if (post.OwnerId != request.UserId)
+            var userPrincipal = _currentUserService.User;
+
+            if (userPrincipal == null || !userPrincipal.Identity.IsAuthenticated)
             {
-                _logger.LogWarning("Unauthorized delete attempt for post {PostId} by user {UserId}", request.PostId, request.UserId);
-                throw new DotLinkUnauthorizedAccessException("Only author is allowed to delete this post.");
+                throw new DotLinkUnauthorizedAccessException("User is not authenticated.");
             }
+
+            var authResult = await _authService.AuthorizeAsync(
+                userPrincipal,
+                post,
+                new ModifyResourceRequirement());
 
             await _postRepository.DeleteAsync(post);
 

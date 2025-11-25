@@ -87,6 +87,8 @@ try
             ClockSkew = TimeSpan.Zero
         };
     });
+
+    builder.Services.AddHttpContextAccessor();
     builder.Services.AddAuthorization(options =>
     {
         options.AddPolicy("CanModifyResource", policy =>
@@ -103,6 +105,7 @@ try
     builder.Services.AddScoped<IUserRepository, UserRepository>();
     builder.Services.AddScoped<IPostVoteRepository, PostVoteRepository>();
     builder.Services.AddScoped<ICommentRepository, CommentRepository>();
+    builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 
     builder.Services.AddTransient<IEmailService, EmailServiceConsole>();
     builder.Services.AddTransient<IDTOMapperService, DTOMapperService>();

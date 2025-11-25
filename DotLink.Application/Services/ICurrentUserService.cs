@@ -1,13 +1,15 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace DotLink.Application.Services
 {
-    public interface IAuthService
+    public interface ICurrentUserService
     {
-        Task<string?> LoginAsync(string email, string password);
+        ClaimsPrincipal? User { get; }
+        string? UserId { get; }
     }
 }

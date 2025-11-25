@@ -1,20 +1,32 @@
-﻿using MediatR;
+﻿using DotLink.Application.Exceptions;
+using DotLink.Application.Repositories;
+using DotLink.Application.Security.Requirements;
+using DotLink.Application.Services;
+using DotLink.Domain.Entities;
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using DotLink.Application.Repositories;
-using DotLink.Application.Exceptions;
 
 namespace DotLink.Application.Features.Posts.UpdatePost
 {
     public class UpdatePostCommandHandler : IRequestHandler<UpdatePostCommand, Unit>
     {
         private readonly IPostRepository _postRepository;
-        public UpdatePostCommandHandler(IPostRepository postRepository)
+        private readonly IAuthorizationService _authService;
+        private readonly ICurrentUserService _currentUserService;
+
+        public UpdatePostCommandHandler(
+            IPostRepository postRepository,
+            IAuthorizationService authorizationService,
+            ICurrentUserService currentUserService)
         {
             _postRepository = postRepository;
+            _authService = authorizationService;
+            _currentUserService = currentUserService;
         }
 
         public async Task<Unit> Handle(UpdatePostCommand request, CancellationToken cancellationToken)
@@ -26,10 +38,17 @@ namespace DotLink.Application.Features.Posts.UpdatePost
                 throw new DotLinkNotFoundException("Post", request.PostId);
             }
 
-            if (post.OwnerId != request.UserId)
+            var userPrincipal = _currentUserService.User;
+
+            if (userPrincipal == null || !userPrincipal.Identity.IsAuthenticated)
             {
-                throw new DotLinkUnauthorizedAccessException("Only author is allowed to edit this post.");
+                throw new DotLinkUnauthorizedAccessException("User is not authenticated.");
             }
+
+            var authResult = await _authService.AuthorizeAsync(
+                userPrincipal,
+                post,
+                new ModifyResourceRequirement());
 
             post.UpdateTitle(request.Title);
             post.UpdateContent(request.Content);
