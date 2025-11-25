@@ -8,7 +8,7 @@ using FluentValidation;
 
 namespace DotLink.Application.Features.Admin.BanUser
 {
-    internal class BanUserCommandValidator : AbstractValidator<BanUserCommand>
+    public class BanUserCommandValidator : AbstractValidator<BanUserCommand>
     {
         public BanUserCommandValidator()
         {

@@ -9,7 +9,7 @@ using DotLink.Application.Exceptions;
 
 namespace DotLink.Application.Features.Admin.BanUser
 {
-    internal class BanUserCommandHandler : IRequestHandler<BanUserCommand, Unit>
+    public class BanUserCommandHandler : IRequestHandler<BanUserCommand, Unit>
     {
         private readonly IUserRepository _userRepository;
         public BanUserCommandHandler(IUserRepository userRepository) {

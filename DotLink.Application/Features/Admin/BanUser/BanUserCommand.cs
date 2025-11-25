@@ -7,7 +7,7 @@ using MediatR;
 
 namespace DotLink.Application.Features.Admin.BanUser
 {
-    internal class BanUserCommand : IRequest<Unit>
+    public class BanUserCommand : IRequest<Unit>
     {
         public Guid UserId { get; set; }
         public string Reason { get; set; }
