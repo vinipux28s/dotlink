@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using DotLink.Application.Features.Admin.BanUser;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 
 namespace DotLink.Api.Controllers
 {
@@ -13,6 +14,7 @@ namespace DotLink.Api.Controllers
             _mediator = mediator;
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("user/ban")]
         public async Task<IActionResult> BanUser([FromBody] BanUserCommand banUserCommand)
         {
