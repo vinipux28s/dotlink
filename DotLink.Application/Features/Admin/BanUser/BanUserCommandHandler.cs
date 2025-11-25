@@ -1,19 +1,22 @@
-﻿using MediatR;
+﻿using DotLink.Application.Exceptions;
+using DotLink.Application.Repositories;
+using MediatR;
+using Microsoft.Extensions.Caching.Memory;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using DotLink.Application.Repositories;
-using DotLink.Application.Exceptions;
 
 namespace DotLink.Application.Features.Admin.BanUser
 {
     public class BanUserCommandHandler : IRequestHandler<BanUserCommand, Unit>
     {
         private readonly IUserRepository _userRepository;
-        public BanUserCommandHandler(IUserRepository userRepository) {
+        private readonly IMemoryCache _cache;
+        public BanUserCommandHandler(IUserRepository userRepository, IMemoryCache memoryCache) {
             _userRepository = userRepository;
+            _cache = memoryCache;
         }
 
         public async Task<Unit> Handle(BanUserCommand request, CancellationToken cancellationToken)
@@ -28,6 +31,9 @@ namespace DotLink.Application.Features.Admin.BanUser
             user.Ban(request.Reason);
 
             await _userRepository.UpdateAsync(user);
+
+            var cacheKey = $"user_ban_status_{request.UserId}";
+            _cache.Set(cacheKey, true, TimeSpan.FromMinutes(10));
 
             return Unit.Value;
         }
