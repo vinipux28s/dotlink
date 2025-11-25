@@ -23,6 +23,9 @@ namespace DotLink.Domain.Entities
 
         public ICollection<UserRole> UserRoles { get; set; } = new HashSet<UserRole>();
 
+        public bool IsBanned { get; set; } = false;
+        public string BanReason { get; set; } = String.Empty;
+
         public string? PasswordResetToken { get; private set; }
         public DateTime? PasswordResetTokenExpiry { get; private set; }
 
