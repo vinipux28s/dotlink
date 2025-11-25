@@ -35,13 +35,13 @@ namespace DotLink.Api.Middleware
                 var user = await dbContext.Users.FindAsync(userId);
 
                 isBanned = user?.IsBanned ?? false;
-            }
 
-            if (isBanned)
-            {
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                await context.Response.WriteAsync("User is banned.");
-                return;
+                if (isBanned)
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    await context.Response.WriteAsync($"User is banned. Reason : {user?.BanReason ?? "Unknown ban reason"}");
+                    return;
+                }
             }
 
             await _next(context);
