@@ -5,11 +5,11 @@ using System.Text;
 using System.Threading.Tasks;
 using MediatR;
 
-namespace DotLink.Application.Features.Admin.Ban
+namespace DotLink.Application.Features.Admin.BanUser
 {
     internal class BanUserCommand : IRequest<Unit>
     {
-        public Guid Initiator { get; set; }
-        public Guid BannedUserId { get; set; }
+        public Guid UserId { get; set; }
+        public string Reason { get; set; }
     }
 }
