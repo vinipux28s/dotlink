@@ -23,6 +23,9 @@ namespace DotLink.Domain.Entities
 
         public ICollection<UserRole> UserRoles { get; set; } = new HashSet<UserRole>();
 
+        public bool IsBanned { get; private set; } = false;
+        public string BanReason { get; private set; } = String.Empty;
+
         public string? PasswordResetToken { get; private set; }
         public DateTime? PasswordResetTokenExpiry { get; private set; }
 
@@ -147,6 +150,13 @@ namespace DotLink.Domain.Entities
             Following.Remove(relation);
             other.Followers.Remove(relation);
 
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void Ban(string reason)
+        {
+            IsBanned = true;
+            BanReason = reason;
             UpdatedAt = DateTime.UtcNow;
         }
 
