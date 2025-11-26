@@ -46,6 +46,7 @@ namespace DotLink.Infrastructure.Services
             return new PostDTO
             {
                 Id = post.Id,
+                Title = post.Title,
                 Content = post.Content,
                 Owner = MapToUserDTOPartial(post.Owner),
                 CreatedAt = post.CreatedAt,
@@ -58,7 +59,9 @@ namespace DotLink.Infrastructure.Services
             return new PostDTOPartial
             {
                 Id = post.Id,
+                Title = post.Title,
                 Content = post.Content,
+                Owner = MapToUserDTOPartial(post.Owner),
                 CreatedAt = post.CreatedAt,
             };
         }

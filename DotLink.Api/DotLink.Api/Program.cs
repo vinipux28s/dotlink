@@ -111,6 +111,8 @@ try
     builder.Services.AddTransient<IDTOMapperService, DTOMapperService>();
 
 
+    builder.Services.AddMemoryCache();
+
     // Register MediatR handlers from the application features assembly (where commands/handlers live)
     builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(RegisterUserCommand).Assembly));
 
