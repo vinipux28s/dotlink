@@ -10,6 +10,6 @@ namespace DotLink.Application.Features.Admin.UnbanUser
 {
     public class UnbanUserCommand : IRequest<Unit>
     {
-        public Guid UserId;
+        public Guid UserId { get; set; }
     }
 }

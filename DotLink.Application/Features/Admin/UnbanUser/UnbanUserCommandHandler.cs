@@ -13,10 +13,10 @@ namespace DotLink.Application.Features.Admin.UnbanUser
 {
     public class UnbanUserCommandHandler : IRequestHandler<UnbanUserCommand, Unit>
     {
-        private readonly MemoryCache _cache;
+        private readonly IMemoryCache _cache;
         private readonly IUserRepository _userRepository;
         private readonly ILogger<UnbanUserCommandHandler> _logger;
-        public UnbanUserCommandHandler(MemoryCache cache, IUserRepository userRepository, ILogger<UnbanUserCommandHandler> logger) {
+        public UnbanUserCommandHandler(IMemoryCache cache, IUserRepository userRepository, ILogger<UnbanUserCommandHandler> logger) {
             _cache = cache;
             _userRepository = userRepository;
             _logger = logger;

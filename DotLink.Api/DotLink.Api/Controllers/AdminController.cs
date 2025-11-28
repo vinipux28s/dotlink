@@ -2,6 +2,7 @@
 using DotLink.Application.Features.Admin.BanUser;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
+using DotLink.Application.Features.Admin.UnbanUser;
 
 namespace DotLink.Api.Controllers
 {
@@ -14,11 +15,20 @@ namespace DotLink.Api.Controllers
             _mediator = mediator;
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "ADMIN")]
         [HttpPost("user/ban")]
         public async Task<IActionResult> BanUser([FromBody] BanUserCommand banUserCommand)
         {
             await _mediator.Send(banUserCommand);   
+
+            return Ok();
+        }
+
+        [Authorize(Roles = "ADMIN")]
+        [HttpPost("user/unban")]
+        public async Task<IActionResult> UnnanUser([FromBody] UnbanUserCommand banUserCommand)
+        {
+            await _mediator.Send(banUserCommand);
 
             return Ok();
         }

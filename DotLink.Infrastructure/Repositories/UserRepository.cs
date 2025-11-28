@@ -28,6 +28,8 @@ namespace DotLink.Infrastructure.Repositories
         {
             return _context.Users
                 .AsNoTracking()
+                .Include(u => u.UserRoles)
+                .ThenInclude(ur => ur.Role)
                 .FirstOrDefaultAsync(u => u.Email == email);
         }
 
@@ -35,6 +37,8 @@ namespace DotLink.Infrastructure.Repositories
         {
             return _context.Users
                 .AsNoTracking()
+                .Include(u => u.UserRoles)
+                .ThenInclude(ur => ur.Role)
                 .FirstOrDefaultAsync(u => u.Username == username);
         }
 
