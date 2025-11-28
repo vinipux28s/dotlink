@@ -2,6 +2,7 @@
 using DotLink.Application.Features.Comments.DeleteComment;
 using DotLink.Application.Features.Comments.GetCommentReplies;
 using DotLink.Application.Features.Comments.UpdateComment;
+using DotLink.Application.Services;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +18,9 @@ namespace DotLink.Api.Controllers
         private readonly IMediator _mediator;
         private readonly ILogger<CommentController> _logger;
 
-        public CommentController(IMediator mediator, ILogger<CommentController> logger)
+        public CommentController(
+            IMediator mediator, 
+            ILogger<CommentController> logger)
         {
             _mediator = mediator;
             _logger = logger;

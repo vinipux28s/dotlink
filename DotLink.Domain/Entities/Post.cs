@@ -6,13 +6,13 @@ using System.Threading.Tasks;
 
 namespace DotLink.Domain.Entities
 {
-    public class Post
+    public class Post : IUserOwned
     {
         public Guid Id { get; init; }
         public string Title { get; private set; } = String.Empty;
         public string Content { get; private set; } = String.Empty;
-        public Guid AuthorId { get; private set; }
-        public User? Author { get; private set; } = null!;
+        public Guid OwnerId { get; private set; }
+        public User? Owner { get; private set; } = null!;
         public ICollection<Comment> Comments { get; private set; } = new List<Comment>();
         public ICollection<PostVote> PostVotes { get; private set; } = new List<PostVote>();
 
@@ -23,7 +23,7 @@ namespace DotLink.Domain.Entities
             Id = id;
             Title = title;
             Content = content;
-            AuthorId = authorId;
+            OwnerId = authorId;
         }
         public void UpdateTitle(string newTitle)
         {

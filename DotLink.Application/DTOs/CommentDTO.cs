@@ -8,7 +8,7 @@ namespace DotLink.Application.DTOs
         public Guid Id { get; set; }
         public string Content { get; set; }
         public DateTime CreatedAt { get; set; }
-        public UserDTOPartial Author { get; set; }
+        public UserDTOPartial Owner { get; set; }
 
         public Guid? ParentCommentId { get; set; }
 

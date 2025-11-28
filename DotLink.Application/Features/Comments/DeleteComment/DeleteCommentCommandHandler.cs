@@ -1,12 +1,11 @@
 ﻿using DotLink.Application.Exceptions;
 using DotLink.Application.Repositories;
+using DotLink.Application.Security.Requirements;
+using DotLink.Application.Services;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Security.Claims;
 
 namespace DotLink.Application.Features.Comments.DeleteComment
 {
@@ -15,11 +14,21 @@ namespace DotLink.Application.Features.Comments.DeleteComment
         private readonly ICommentRepository _commentRepository;
         private readonly IUserRepository _userRepository;
         private readonly ILogger<DeleteCommentCommandHandler> _logger;
-        public DeleteCommentCommandHandler(ICommentRepository commentRepository, ILogger<DeleteCommentCommandHandler> logger, IUserRepository userRepository)
+        private readonly IAuthorizationService _authService;
+        private readonly ICurrentUserService _currentUserService;
+
+        public DeleteCommentCommandHandler(
+            ICommentRepository commentRepository,
+            ILogger<DeleteCommentCommandHandler> logger,
+            IUserRepository userRepository,
+            IAuthorizationService authService,
+            ICurrentUserService currentUserService)
         {
             _commentRepository = commentRepository;
             _logger = logger;
             _userRepository = userRepository;
+            _authService = authService;
+            _currentUserService = currentUserService;
         }
         public async Task<Unit> Handle(DeleteCommentCommand request, CancellationToken cancellationToken)
         {
@@ -30,16 +39,25 @@ namespace DotLink.Application.Features.Comments.DeleteComment
                 throw new DotLinkNotFoundException("Comment", request.CommentId);
             }
 
-            var user = await _userRepository.GetByIdAsync(request.UserId);
+            var userPrincipal = _currentUserService.User;
 
-            if (user is null) {
-                _logger.LogWarning("User with ID: {UserId} not found when attempting to delete comment.", request.UserId);
-                throw new DotLinkUnauthorizedAccessException("User not found.");
+            if (userPrincipal == null || !userPrincipal.Identity.IsAuthenticated)
+            {
+                throw new DotLinkUnauthorizedAccessException("User is not authenticated.");
             }
 
-            if (comment.AuthorId == user.Id)
+            var authResult = await _authService.AuthorizeAsync(
+                userPrincipal,
+                comment,
+                new ModifyResourceRequirement());
+
+            if (!authResult.Succeeded)
             {
-                _logger.LogWarning("User with ID: {UserId} attempted to delete comment with ID: {CommentId} without permission.", request.UserId, request.CommentId);
+                var currentUserId = userPrincipal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                _logger.LogWarning("User ID: {UserId} failed authorization to delete comment: {CommentId}",
+                    currentUserId, request.CommentId);
+
                 throw new DotLinkUnauthorizedAccessException("You do not have permission to delete this comment.");
             }
 

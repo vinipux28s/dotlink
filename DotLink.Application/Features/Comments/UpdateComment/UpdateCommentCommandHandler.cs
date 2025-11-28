@@ -1,11 +1,14 @@
 ﻿using DotLink.Application.Exceptions;
 using DotLink.Application.Repositories;
+using DotLink.Application.Security.Requirements;
+using DotLink.Application.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging;
 
 namespace DotLink.Application.Features.Comments.UpdateComment
 {
@@ -13,10 +16,19 @@ namespace DotLink.Application.Features.Comments.UpdateComment
     {
         private readonly ICommentRepository _commentRepository;
         private readonly ILogger<UpdateCommentCommandHandler> _logger;
-        public UpdateCommentCommandHandler(ICommentRepository commentRepository, ILogger<UpdateCommentCommandHandler> logger)
+        private readonly IAuthorizationService _authService;
+        private readonly ICurrentUserService _currentUserService;
+
+        public UpdateCommentCommandHandler(
+            ICommentRepository commentRepository,
+            ILogger<UpdateCommentCommandHandler> logger,
+            IAuthorizationService authorizationHandler,
+            ICurrentUserService currentUserService)
         {
             _commentRepository = commentRepository;
             _logger = logger;
+            _authService = authorizationHandler;
+            _currentUserService = currentUserService;
         }
 
         public async Task Handle(UpdateCommentCommand request, CancellationToken cancellationToken)
@@ -27,6 +39,21 @@ namespace DotLink.Application.Features.Comments.UpdateComment
                 _logger.LogWarning("Attempt to update non-existing comment {CommentId}", request.CommentId);
                 throw new DotLinkNotFoundException("Comment", request.CommentId);
             }
+
+
+            var userPrincipal = _currentUserService.User;
+
+            if (userPrincipal == null || !userPrincipal.Identity.IsAuthenticated)
+            {
+                throw new DotLinkUnauthorizedAccessException("User is not authenticated.");
+            }
+
+            var authResult = await _authService.AuthorizeAsync(
+                userPrincipal,
+                comment,
+                new ModifyResourceRequirement());
+
+
             comment.UpdateContent(request.Content);
             await _commentRepository.UpdateAsync(comment);
 

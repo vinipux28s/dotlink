@@ -29,7 +29,7 @@ namespace DotLink.Infrastructure.Repositories
         public async Task<Post?> GetByIdAsync(Guid postId)
         {
             return await _context.Posts
-                    .Include(p => p.Author)
+                    .Include(p => p.Owner)
                     .FirstOrDefaultAsync(p => p.Id == postId);
         }
 
@@ -37,7 +37,7 @@ namespace DotLink.Infrastructure.Repositories
         {
             return await _context.Posts
                 .AsNoTracking()
-                .Include(p => p.Author)
+                .Include(p => p.Owner)
                 .Include(p => p.PostVotes)
                 .Where(p => p.Title.ToLower().Contains(normizedSearchTerm) || p.Content.ToLower().Contains(normizedSearchTerm))
                 .ToListAsync();
@@ -58,7 +58,7 @@ namespace DotLink.Infrastructure.Repositories
         public async Task<IEnumerable<Post>> GetRecentPostsAsync(int skip, int take)
         {
             return await _context.Posts
-                                 .Include(p => p.Author)
+                                 .Include(p => p.Owner)
                                  .OrderByDescending(p => p.CreatedAt)
                                  .Skip(skip)    
                                  .Take(take)

@@ -17,7 +17,7 @@ namespace DotLink.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.10")
+                .HasAnnotation("ProductVersion", "8.0.8")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -28,15 +28,15 @@ namespace DotLink.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("AuthorId")
-                        .HasColumnType("uuid");
-
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("ParentCommentId")
                         .HasColumnType("uuid");
@@ -49,7 +49,7 @@ namespace DotLink.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AuthorId");
+                    b.HasIndex("OwnerId");
 
                     b.HasIndex("ParentCommentId");
 
@@ -64,15 +64,15 @@ namespace DotLink.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("AuthorId")
-                        .HasColumnType("uuid");
-
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -84,7 +84,7 @@ namespace DotLink.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AuthorId");
+                    b.HasIndex("OwnerId");
 
                     b.ToTable("Posts");
                 });
@@ -113,11 +113,30 @@ namespace DotLink.Infrastructure.Migrations
                     b.ToTable("PostVotes");
                 });
 
+            modelBuilder.Entity("DotLink.Domain.Entities.Role", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Roles");
+                });
+
             modelBuilder.Entity("DotLink.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<string>("BanReason")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("Bio")
                         .HasColumnType("text");
@@ -132,6 +151,9 @@ namespace DotLink.Infrastructure.Migrations
                     b.Property<string>("FirstName")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<bool>("IsBanned")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("LastName")
                         .IsRequired()
@@ -181,11 +203,26 @@ namespace DotLink.Infrastructure.Migrations
                     b.ToTable("UserFollows");
                 });
 
+            modelBuilder.Entity("DotLink.Domain.Entities.UserRole", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RoleId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("UserId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("UserRoles");
+                });
+
             modelBuilder.Entity("DotLink.Domain.Entities.Comment", b =>
                 {
-                    b.HasOne("DotLink.Domain.Entities.User", "Author")
+                    b.HasOne("DotLink.Domain.Entities.User", "Owner")
                         .WithMany("Comments")
-                        .HasForeignKey("AuthorId")
+                        .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -200,7 +237,7 @@ namespace DotLink.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Author");
+                    b.Navigation("Owner");
 
                     b.Navigation("ParentComment");
 
@@ -209,13 +246,13 @@ namespace DotLink.Infrastructure.Migrations
 
             modelBuilder.Entity("DotLink.Domain.Entities.Post", b =>
                 {
-                    b.HasOne("DotLink.Domain.Entities.User", "Author")
+                    b.HasOne("DotLink.Domain.Entities.User", "Owner")
                         .WithMany("Posts")
-                        .HasForeignKey("AuthorId")
+                        .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Author");
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("DotLink.Domain.Entities.PostVote", b =>
@@ -256,6 +293,25 @@ namespace DotLink.Infrastructure.Migrations
                     b.Navigation("Follower");
                 });
 
+            modelBuilder.Entity("DotLink.Domain.Entities.UserRole", b =>
+                {
+                    b.HasOne("DotLink.Domain.Entities.Role", "Role")
+                        .WithMany("UserRoles")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DotLink.Domain.Entities.User", "User")
+                        .WithMany("UserRoles")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Role");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("DotLink.Domain.Entities.Comment", b =>
                 {
                     b.Navigation("Replies");
@@ -268,6 +324,11 @@ namespace DotLink.Infrastructure.Migrations
                     b.Navigation("PostVotes");
                 });
 
+            modelBuilder.Entity("DotLink.Domain.Entities.Role", b =>
+                {
+                    b.Navigation("UserRoles");
+                });
+
             modelBuilder.Entity("DotLink.Domain.Entities.User", b =>
                 {
                     b.Navigation("Comments");
@@ -277,6 +338,8 @@ namespace DotLink.Infrastructure.Migrations
                     b.Navigation("Following");
 
                     b.Navigation("Posts");
+
+                    b.Navigation("UserRoles");
 
                     b.Navigation("Votes");
                 });
