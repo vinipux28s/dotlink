@@ -2,6 +2,7 @@
 using DotLink.Application.Repositories;
 using MediatR;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,9 +15,11 @@ namespace DotLink.Application.Features.Admin.BanUser
     {
         private readonly IUserRepository _userRepository;
         private readonly IMemoryCache _cache;
-        public BanUserCommandHandler(IUserRepository userRepository, IMemoryCache memoryCache) {
+        private readonly ILogger<BanUserCommandHandler> _logger;
+        public BanUserCommandHandler(IUserRepository userRepository, IMemoryCache memoryCache, ILogger<BanUserCommandHandler> logger) {
             _userRepository = userRepository;
             _cache = memoryCache;
+            _logger = logger;
         }
 
         public async Task<Unit> Handle(BanUserCommand request, CancellationToken cancellationToken)
@@ -31,6 +34,8 @@ namespace DotLink.Application.Features.Admin.BanUser
             user.Ban(request.Reason);
 
             await _userRepository.UpdateAsync(user);
+
+            _logger.LogInformation("User {UserId} has been banned for reason: {Reason}", request.UserId, request.Reason);
 
             var cacheKey = $"user_ban_status_{request.UserId}";
             _cache.Set(cacheKey, true, TimeSpan.FromMinutes(10));
