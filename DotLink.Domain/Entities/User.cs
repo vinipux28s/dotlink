@@ -160,6 +160,13 @@ namespace DotLink.Domain.Entities
             UpdatedAt = DateTime.UtcNow;
         }
 
+        public void Unban()
+        {
+            IsBanned = false;
+            BanReason = String.Empty;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
         public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; private set; }
     }

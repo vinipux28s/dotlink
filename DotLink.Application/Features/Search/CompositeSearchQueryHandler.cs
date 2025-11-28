@@ -90,7 +90,7 @@ namespace DotLink.Application.Features.Search
             var voteCount = post.PostVotes?.Count ?? 0;
             relevanceScore += 0.05 * Math.Sqrt(voteCount);
 
-            if (followedUserIds.Contains(post.AuthorId)) relevanceScore += 0.2;
+            if (followedUserIds.Contains(post.OwnerId)) relevanceScore += 0.2;
 
             return new SearchResultItem(
                 post.Id,
