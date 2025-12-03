@@ -111,5 +111,15 @@ namespace DotLink.Infrastructure.Repositories
                 .Where(uf => uf.FollowerId == userId)
                 .ToListAsync();
         }
+
+        public async Task UnbanAsync(Guid userId)
+        {
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null) return;
+
+            user.Unban();
+            _context.Users.Update(user);
+            await _context.SaveChangesAsync();
+        }
     }
 }
