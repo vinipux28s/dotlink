@@ -26,9 +26,9 @@ namespace DotLink.Api.Controllers
 
         [Authorize(Roles = "ADMIN")]
         [HttpPost("user/unban")]
-        public async Task<IActionResult> UnnanUser([FromBody] UnbanUserCommand banUserCommand)
+        public async Task<IActionResult> UnbanUser([FromBody] UnbanUserCommand unbanUserCommand)
         {
-            await _mediator.Send(banUserCommand);
+            await _mediator.Send(unbanUserCommand);
 
             return Ok();
         }
