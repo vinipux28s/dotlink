@@ -41,7 +41,10 @@ namespace DotLink.Api.Middleware
 
             var cacheKey = $"user_ban_status_{userId}";
 
-            if (!_cache.TryGetValue(cacheKey, out bool isBanned))
+            // state contains ban/suspension flags, reason and suspension expiry
+            (bool IsBanned, bool IsSuspended, string? Reason, DateTime? SuspendedUntil) state;
+
+            if (!_cache.TryGetValue(cacheKey, out state))
             {
                 try
                 {
@@ -51,24 +54,34 @@ namespace DotLink.Api.Middleware
                     if (user == null)
                     {
                         _logger.LogWarning("User {UserId} found in token but not in Database.", userId);
-                        isBanned = true;
+                        state = (true, false, "Access Denied", null);
                     }
                     else
                     {
-                        isBanned = user.IsBanned;
+                        var isSuspended = user.SuspendedUntil.HasValue && user.SuspendedUntil.Value > DateTime.UtcNow;
+                        state = (user.IsBanned, isSuspended, isSuspended ? user.SuspensionReason : user.BanReason, user.SuspendedUntil);
                     }
 
                     var cacheEntryOptions = new MemoryCacheEntryOptions()
                         .SetAbsoluteExpiration(TimeSpan.FromMinutes(10));
 
-                    _cache.Set(cacheKey, isBanned, cacheEntryOptions);
+                    _cache.Set(cacheKey, state, cacheEntryOptions);
 
-                    if (isBanned)
+                    if (state.IsBanned)
                     {
                         _logger.LogInformation("Banned user {UserId} attempted to access the system.", userId);
                         context.Response.StatusCode = StatusCodes.Status403Forbidden;
                         context.Response.ContentType = "text/plain";
-                        await context.Response.WriteAsync($"User is banned. Ban reason: {user?.BanReason ?? "Access Denied"}");
+                        await context.Response.WriteAsync($"User is banned. Ban reason: {state.Reason ?? "Access Denied"}");
+                        return;
+                    }
+
+                    if (state.IsSuspended)
+                    {
+                        _logger.LogInformation("Suspended user {UserId} attempted to access the system.", userId);
+                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        context.Response.ContentType = "text/plain";
+                        await context.Response.WriteAsync($"User is suspended until {state.SuspendedUntil:O}. Reason: {state.Reason}");
                         return;
                     }
                 }
@@ -77,15 +90,26 @@ namespace DotLink.Api.Middleware
                     _logger.LogError(ex, "Error checking user ban status.");
                 }
             }
-            else if (isBanned)
+            else
             {
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                context.Response.ContentType = "text/plain";
-                await context.Response.WriteAsync("User is banned.");
-                return;
+                if (state.IsBanned)
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    context.Response.ContentType = "text/plain";
+                    await context.Response.WriteAsync("User is banned.");
+                    return;
+                }
+
+                if (state.IsSuspended)
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    context.Response.ContentType = "text/plain";
+                    await context.Response.WriteAsync($"User is suspended until {state.SuspendedUntil:O}. Reason: {state.Reason}");
+                    return;
+                }
             }
 
-            _logger.LogDebug("User {UserId} is not banned, proceeding with request.", userId);
+            _logger.LogDebug("User {UserId} is not banned or suspended, proceeding with request.", userId);
             await _next(context);
         }
     }
