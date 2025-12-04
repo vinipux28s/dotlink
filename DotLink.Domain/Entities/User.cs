@@ -26,6 +26,10 @@ namespace DotLink.Domain.Entities
         public bool IsBanned { get; private set; } = false;
         public string BanReason { get; private set; } = String.Empty;
 
+        // Suspension (temporary ban)
+        public DateTime? SuspendedUntil { get; private set; }
+        public string SuspensionReason { get; private set; } = String.Empty;
+
         public string? PasswordResetToken { get; private set; }
         public DateTime? PasswordResetTokenExpiry { get; private set; }
 
@@ -157,6 +161,27 @@ namespace DotLink.Domain.Entities
         {
             IsBanned = true;
             BanReason = reason;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void Unban()
+        {
+            IsBanned = false;
+            BanReason = String.Empty;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void Suspend(DateTime? until, string reason)
+        {
+            SuspendedUntil = until;
+            SuspensionReason = reason ?? String.Empty;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void LiftSuspension()
+        {
+            SuspendedUntil = null;
+            SuspensionReason = String.Empty;
             UpdatedAt = DateTime.UtcNow;
         }
 

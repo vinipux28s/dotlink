@@ -23,5 +23,10 @@ namespace DotLink.Application.Repositories
         // Retrieve follower relations
         Task<List<UserFollow>> GetFollowersAsync(Guid userId);
         Task<List<UserFollow>> GetFollowingsAsync(Guid userId);
+        Task UnbanAsync(Guid userId);
+
+        // Suspension operations
+        Task SuspendAsync(Guid userId, DateTime? until, string reason);
+        Task LiftSuspensionAsync(Guid userId);
     }
 }

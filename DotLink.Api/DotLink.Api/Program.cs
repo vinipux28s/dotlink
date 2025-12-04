@@ -165,10 +165,11 @@ try
     var app = builder.Build();
 
     app.UseMiddleware<DotLink.Api.Middleware.ErrorHandlingMiddleware>();
-    app.UseMiddleware<DotLink.Api.Middleware.UserBanMiddleware>();
 
     app.UseAuthentication();
     app.UseAuthorization();
+
+    app.UseMiddleware<DotLink.Api.Middleware.UserBanMiddleware>();
 
     // Configure the HTTP request pipeline.
     if (app.Environment.IsDevelopment())

@@ -28,6 +28,8 @@ namespace DotLink.Infrastructure.Repositories
         {
             return _context.Users
                 .AsNoTracking()
+                .Include(u => u.UserRoles)
+                .ThenInclude(ur => ur.Role)
                 .FirstOrDefaultAsync(u => u.Email == email);
         }
 
@@ -35,6 +37,8 @@ namespace DotLink.Infrastructure.Repositories
         {
             return _context.Users
                 .AsNoTracking()
+                .Include(u => u.UserRoles)
+                .ThenInclude(ur => ur.Role)
                 .FirstOrDefaultAsync(u => u.Username == username);
         }
 
@@ -106,6 +110,36 @@ namespace DotLink.Infrastructure.Repositories
                 .AsNoTracking()
                 .Where(uf => uf.FollowerId == userId)
                 .ToListAsync();
+        }
+
+        public async Task UnbanAsync(Guid userId)
+        {
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null) return;
+
+            user.Unban();
+            _context.Users.Update(user);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task SuspendAsync(Guid userId, DateTime? until, string reason)
+        {
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null) return;
+
+            user.Suspend(until, reason);
+            _context.Users.Update(user);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task LiftSuspensionAsync(Guid userId)
+        {
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null) return;
+
+            user.LiftSuspension();
+            _context.Users.Update(user);
+            await _context.SaveChangesAsync();
         }
     }
 }
