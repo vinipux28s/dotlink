@@ -121,5 +121,25 @@ namespace DotLink.Infrastructure.Repositories
             _context.Users.Update(user);
             await _context.SaveChangesAsync();
         }
+
+        public async Task SuspendAsync(Guid userId, DateTime? until, string reason)
+        {
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null) return;
+
+            user.Suspend(until, reason);
+            _context.Users.Update(user);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task LiftSuspensionAsync(Guid userId)
+        {
+            var user = await _context.Users.FindAsync(userId);
+            if (user == null) return;
+
+            user.LiftSuspension();
+            _context.Users.Update(user);
+            await _context.SaveChangesAsync();
+        }
     }
 }

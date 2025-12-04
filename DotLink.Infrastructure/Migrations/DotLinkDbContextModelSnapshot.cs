@@ -172,6 +172,13 @@ namespace DotLink.Infrastructure.Migrations
                     b.Property<string>("ProfilePictureKey")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("SuspendedUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SuspensionReason")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
