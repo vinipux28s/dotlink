@@ -36,7 +36,7 @@ namespace DotLink.Application.Features.Admin.UnbanUser
             _logger.LogInformation("User {UserId} has been unbanned.", command.UserId);
 
             var cacheKey = $"user_ban_status_{command.UserId}";
-            _cache.Set(cacheKey, false, TimeSpan.FromMinutes(10));
+            _cache.Set(cacheKey, (IsBanned: false, IsSuspended: false, Reason: (string?)null, SuspendedUntil: (DateTime?)null), TimeSpan.FromMinutes(10));
 
             return Unit.Value;
         }
