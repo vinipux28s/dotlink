@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace DotLink.Application.Features.Comments.UpdateComment
 {
-    public class UpdateCommentCommandHandler : IRequestHandler<UpdateCommentCommand>
+    public class UpdateCommentCommandHandler : IRequestHandler<UpdateCommentCommand, Unit>
     {
         private readonly ICommentRepository _commentRepository;
         private readonly ILogger<UpdateCommentCommandHandler> _logger;

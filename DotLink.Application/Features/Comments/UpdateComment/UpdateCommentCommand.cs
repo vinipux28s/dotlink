@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace DotLink.Application.Features.Comments.UpdateComment
 {
-    public class UpdateCommentCommand : IRequest
+    public class UpdateCommentCommand : IRequest<Unit>
     {
         public Guid CommentId { get; set; }
         public string Content { get; set; } = string.Empty;
