@@ -7,6 +7,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
 using System;
+using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -52,6 +53,18 @@ namespace DotLink.Application.Features.Posts.DeletePost
                 userPrincipal,
                 post,
                 new ModifyResourceRequirement());
+
+            if (!authResult.Succeeded)
+            {
+                var currentUserId = userPrincipal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                _logger.LogWarning(
+                    "User ID: {UserId} failed authorization to delete post: {PostId}",
+                    currentUserId,
+                    request.PostId);
+
+                throw new DotLinkUnauthorizedAccessException("You do not have permission to delete this post.");
+            }
 
             await _postRepository.DeleteAsync(post);
 

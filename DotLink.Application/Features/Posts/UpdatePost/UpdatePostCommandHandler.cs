@@ -50,6 +50,11 @@ namespace DotLink.Application.Features.Posts.UpdatePost
                 post,
                 new ModifyResourceRequirement());
 
+            if (!authResult.Succeeded)
+            {
+                throw new DotLinkUnauthorizedAccessException("You do not have permission to update this post.");
+            }
+
             post.UpdateTitle(request.Title);
             post.UpdateContent(request.Content);
 
