@@ -8,21 +8,12 @@ using DotLink.Domain.Entities;
 
 namespace DotLink.Tests
 {
-    public class UserRepositoryTests
+    public class UserRepositoryTests : IntegrationTestBase
     {
-        private DotLinkDbContext CreateInMemoryContext()
-        {
-            var options = new DbContextOptionsBuilder<DotLinkDbContext>()
-                .UseInMemoryDatabase(Guid.NewGuid().ToString())
-                .Options;
-
-            return new DotLinkDbContext(options);
-        }
-
         [Fact]
         public async Task Follow_Unfollow_IsFollowing_Works()
         {
-            using var context = CreateInMemoryContext();
+            using var context = CreateDbContext();
             var repo = new UserRepository(context);
 
             var user1 = new User(Guid.NewGuid(), "user1", "u1@example.com", "h1");
