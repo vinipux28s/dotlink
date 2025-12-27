@@ -9,6 +9,8 @@ using DotLink.Infrastructure.Identity;
 using DotLink.Infrastructure.Repositories;
 using DotLink.Infrastructure.Services;
 using FluentValidation;
+using Hangfire;
+using Hangfire.PostgreSql;
 using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -110,6 +112,15 @@ try
     builder.Services.AddTransient<IEmailService, EmailServiceConsole>();
     builder.Services.AddTransient<IDTOMapperService, DTOMapperService>();
     builder.Services.AddTransient<INotificationService, DotLink.Api.Services.SignalRNotificationService>();
+    builder.Services.AddTransient<IBackgroundJobService, HangfireJobService>();
+
+    builder.Services.AddHangfire(configuration => configuration
+        .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+        .UseSimpleAssemblyNameTypeSerializer()
+        .UseRecommendedSerializerSettings()
+        .UsePostgreSqlStorage(options => options.UseNpgsqlConnection(connectionString)));
+
+    builder.Services.AddHangfireServer();
 
     builder.Services.AddSignalR();
     builder.Services.AddMemoryCache();
@@ -184,6 +195,8 @@ try
 
 
     var app = builder.Build();
+
+    app.UseHangfireDashboard();
 
     app.UseMiddleware<DotLink.Api.Middleware.ErrorHandlingMiddleware>();
 
