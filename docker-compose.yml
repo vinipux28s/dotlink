@@ -1,0 +1,58 @@
+services:
+  dotlink-api:
+    image: dotlink-api
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=dotlink-db;Port=5432;Database=dotlink_db;Username=postgres;Password=postgres
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Seq__ServerUrl=http://dotlink-seq:5341
+      - Redis__ConnectionString=dotlink-redis:6379
+    depends_on:
+      - dotlink-db
+      - dotlink-redis
+      - dotlink-seq
+    networks:
+      - dotlink-network
+
+  dotlink-db:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=dotlink_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - dotlink-network
+
+  dotlink-redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - dotlink-network
+
+  dotlink-seq:
+    image: datalust/seq
+    environment:
+      - ACCEPT_EULA=Y
+    ports:
+      - "5341:80"
+    volumes:
+      - seq_data:/data
+    networks:
+      - dotlink-network
+
+networks:
+  dotlink-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  seq_data:
