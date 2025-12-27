@@ -126,6 +126,17 @@ try
 
     builder.Services.AddControllers();
 
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("AllowAll",
+            builder =>
+            {
+                builder.AllowAnyOrigin()
+                       .AllowAnyMethod()
+                       .AllowAnyHeader();
+            });
+    });
+
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(c =>
     {
@@ -165,6 +176,8 @@ try
     var app = builder.Build();
 
     app.UseMiddleware<DotLink.Api.Middleware.ErrorHandlingMiddleware>();
+
+    app.UseCors("AllowAll");
 
     app.UseAuthentication();
     app.UseAuthorization();
