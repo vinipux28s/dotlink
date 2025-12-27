@@ -112,9 +112,18 @@ try
 
 
     builder.Services.AddMemoryCache();
+    builder.Services.AddStackExchangeRedisCache(options =>
+    {
+        options.Configuration = builder.Configuration["Redis:ConnectionString"];
+    });
 
     // Register MediatR handlers from the application features assembly (where commands/handlers live)
-    builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(RegisterUserCommand).Assembly));
+    builder.Services.AddMediatR(cfg => 
+    {
+        cfg.RegisterServicesFromAssembly(typeof(RegisterUserCommand).Assembly);
+        cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+        cfg.AddOpenBehavior(typeof(CachingBehavior<,>));
+    });
 
     builder.Services.AddValidatorsFromAssembly(typeof(RegisterUserCommand).Assembly);
 
