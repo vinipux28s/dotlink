@@ -21,7 +21,7 @@ namespace DotLink.Infrastructure.Services
             string secret = _configuration["Jwt:Key"]
                 ?? throw new InvalidOperationException("Jwt:Key was not found in config");
 
-            _secretKey = Encoding.ASCII.GetBytes(secret);
+            _secretKey = Encoding.UTF8.GetBytes(secret);
         }
 
         public string GenerateToken(User user)
