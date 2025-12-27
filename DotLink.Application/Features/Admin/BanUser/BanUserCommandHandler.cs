@@ -38,7 +38,7 @@ namespace DotLink.Application.Features.Admin.BanUser
             _logger.LogInformation("User {UserId} has been banned for reason: {Reason}", request.UserId, request.Reason);
 
             var cacheKey = $"user_ban_status_{request.UserId}";
-            _cache.Set(cacheKey, true, TimeSpan.FromMinutes(10));
+            _cache.Set(cacheKey, (IsBanned: true, IsSuspended: false, Reason: request.Reason, SuspendedUntil: (DateTime?)null), TimeSpan.FromMinutes(10));
 
             return Unit.Value;
         }
