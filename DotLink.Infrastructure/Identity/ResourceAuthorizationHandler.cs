@@ -19,7 +19,7 @@ namespace DotLink.Infrastructure.Identity
             ModifyResourceRequirement requirement,
             IUserOwned resource)
         {
-            if (context.User.IsInRole("Admin"))
+            if (context.User.IsInRole("ADMIN"))
             {
                 context.Succeed(requirement);
                 return Task.CompletedTask;
