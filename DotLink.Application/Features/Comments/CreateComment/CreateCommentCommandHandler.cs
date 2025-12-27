@@ -1,5 +1,6 @@
 ﻿using DotLink.Application.Exceptions;
 using DotLink.Application.Repositories;
+using DotLink.Application.Services;
 using DotLink.Domain.Entities;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -13,12 +14,18 @@ namespace DotLink.Application.Features.Comments.CreateComment
     {
         private readonly ICommentRepository _commentRepository;
         private readonly IPostRepository _postRepository;
+        private readonly INotificationService _notificationService;
         private readonly ILogger<CreateCommentCommandHandler> _logger;
 
-        public CreateCommentCommandHandler(ICommentRepository commentRepository, IPostRepository postRepository, ILogger<CreateCommentCommandHandler> logger)
+        public CreateCommentCommandHandler(
+            ICommentRepository commentRepository, 
+            IPostRepository postRepository, 
+            INotificationService notificationService,
+            ILogger<CreateCommentCommandHandler> logger)
         {
             _commentRepository = commentRepository;
             _postRepository = postRepository;
+            _notificationService = notificationService;
             _logger = logger;
         }
 
@@ -53,6 +60,15 @@ namespace DotLink.Application.Features.Comments.CreateComment
             );
 
             await _commentRepository.AddAsync(newComment);
+
+            if (postExists.OwnerId != request.UserId)
+            {
+                await _notificationService.SendNotificationAsync(
+                    postExists.OwnerId.ToString(),
+                    $"Someone commented on your post: {postExists.Title}",
+                    "NewComment"
+                );
+            }
 
             _logger.LogInformation("Comment {CommentId} created by User {UserId} on Post {PostId}", newComment.Id, request.UserId, request.PostId);
 
