@@ -53,6 +53,11 @@ namespace DotLink.Application.Features.Comments.UpdateComment
                 comment,
                 new ModifyResourceRequirement());
 
+            if (!authResult.Succeeded)
+            {
+                _logger.LogWarning("User {UserId} is not authorized to update comment {CommentId}", _currentUserService.UserId, request.CommentId);
+                throw new DotLinkUnauthorizedAccessException("User is not authorized to update this comment.");
+            }
 
             comment.UpdateContent(request.Content);
             await _commentRepository.UpdateAsync(comment);
