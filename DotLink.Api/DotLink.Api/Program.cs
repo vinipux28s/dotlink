@@ -109,8 +109,9 @@ try
 
     builder.Services.AddTransient<IEmailService, EmailServiceConsole>();
     builder.Services.AddTransient<IDTOMapperService, DTOMapperService>();
+    builder.Services.AddTransient<INotificationService, DotLink.Api.Services.SignalRNotificationService>();
 
-
+    builder.Services.AddSignalR();
     builder.Services.AddMemoryCache();
     builder.Services.AddStackExchangeRedisCache(options =>
     {
@@ -207,6 +208,7 @@ try
     app.UseHttpsRedirection();
 
     app.MapControllers();
+    app.MapHub<DotLink.Api.Hubs.NotificationHub>("/hubs/notifications");
 
     app.Run();
 }
