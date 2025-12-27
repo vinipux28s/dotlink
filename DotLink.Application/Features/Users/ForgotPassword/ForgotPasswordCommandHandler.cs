@@ -14,17 +14,20 @@ namespace DotLink.Application.Features.Users.ForgotPassword
     {
         private readonly IUserRepository _userRepository;
         private readonly IEmailService _emailService;
+        private readonly IBackgroundJobService _backgroundJobService;
         private readonly ClientSettings _clientSettings;
         private readonly ILogger<ForgotPasswordCommandHandler> _logger;
 
         public ForgotPasswordCommandHandler(
             IUserRepository userRepository, 
             IEmailService emailService,
+            IBackgroundJobService backgroundJobService,
             IOptions<ClientSettings> clientSettings,
             ILogger<ForgotPasswordCommandHandler> logger)
         {
             _userRepository = userRepository;
             _emailService = emailService;
+            _backgroundJobService = backgroundJobService;
             _clientSettings = clientSettings.Value;
             _logger = logger;
         }
@@ -50,9 +53,9 @@ namespace DotLink.Application.Features.Users.ForgotPassword
 
             string resetLink = $"https://{baseUrl}/reset-password?token={token}&email={user.Email}";
 
-            await _emailService.SendPasswordResetEmailAsync(user.Email, user.Username, resetLink);
+            _backgroundJobService.Enqueue(() => _emailService.SendPasswordResetEmailAsync(user.Email, user.Username, resetLink));
 
-            _logger.LogInformation("Password reset email sent to {Email} for user {UserId}", user.Email, user.Id);
+            _logger.LogInformation("Password reset email queued for {Email} for user {UserId}", user.Email, user.Id);
 
             return Unit.Value;
         }
