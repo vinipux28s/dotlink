@@ -2,6 +2,7 @@
 using DotLink.Application.Repositories;
 using DotLink.Application.Security.Requirements;
 using DotLink.Application.Services;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
 using System;
@@ -12,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace DotLink.Application.Features.Comments.UpdateComment
 {
-    public class UpdateCommentCommandHandler
+    public class UpdateCommentCommandHandler : IRequestHandler<UpdateCommentCommand>
     {
         private readonly ICommentRepository _commentRepository;
         private readonly ILogger<UpdateCommentCommandHandler> _logger;
@@ -31,7 +32,7 @@ namespace DotLink.Application.Features.Comments.UpdateComment
             _currentUserService = currentUserService;
         }
 
-        public async Task Handle(UpdateCommentCommand request, CancellationToken cancellationToken)
+        public async Task<Unit> Handle(UpdateCommentCommand request, CancellationToken cancellationToken)
         {
             var comment = await _commentRepository.GetByIdAsync(request.CommentId);
             if (comment is null)
@@ -63,6 +64,7 @@ namespace DotLink.Application.Features.Comments.UpdateComment
             await _commentRepository.UpdateAsync(comment);
 
             _logger.LogInformation("Comment {CommentId} updated", request.CommentId);
+            return Unit.Value;
         }
 
     }
