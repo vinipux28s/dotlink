@@ -15,7 +15,7 @@ namespace DotLink.Application.DTOs
             Data = data;
             PageNumber = pageNumber;
             PageSize = pageSize;
-            TotalPages = count;
+            TotalPages = (int)System.Math.Ceiling(count / (double)pageSize);
             TotalCount = count;
         }
     }
