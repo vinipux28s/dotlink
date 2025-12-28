@@ -84,16 +84,13 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
 
     // Apply Theme
     const root = document.documentElement;
-    if (appearance.theme === 'dark') {
-      root.classList.add('dark');
-    } else if (appearance.theme === 'light') {
-      root.classList.remove('dark');
-    } else if (appearance.theme === 'system') {
-      if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        root.classList.add('dark');
-      } else {
-        root.classList.remove('dark');
-      }
+    root.classList.remove('light', 'dark');
+
+    if (appearance.theme === 'system') {
+      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      root.classList.add(systemTheme);
+    } else {
+      root.classList.add(appearance.theme);
     }
 
     // Apply Accent Color
@@ -167,7 +164,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
       <button
         onClick={() => setActiveTab('profile')}
         className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
-          activeTab === 'profile' ? 'bg-primary/20 text-white' : 'text-white/60 hover:bg-white/5 hover:text-white'
+          activeTab === 'profile' ? 'bg-primary/20 text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
         }`}
       >
         <User size={20} />
@@ -176,7 +173,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
       <button
         onClick={() => setActiveTab('account')}
         className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
-          activeTab === 'account' ? 'bg-primary/20 text-white' : 'text-white/60 hover:bg-white/5 hover:text-white'
+          activeTab === 'account' ? 'bg-primary/20 text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
         }`}
       >
         <Settings size={20} />
@@ -185,7 +182,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
       <button
         onClick={() => setActiveTab('notifications')}
         className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
-          activeTab === 'notifications' ? 'bg-primary/20 text-white' : 'text-white/60 hover:bg-white/5 hover:text-white'
+          activeTab === 'notifications' ? 'bg-primary/20 text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
         }`}
       >
         <Bell size={20} />
@@ -194,7 +191,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
       <button
         onClick={() => setActiveTab('privacy')}
         className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
-          activeTab === 'privacy' ? 'bg-primary/20 text-white' : 'text-white/60 hover:bg-white/5 hover:text-white'
+          activeTab === 'privacy' ? 'bg-primary/20 text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
         }`}
       >
         <Shield size={20} />
@@ -203,14 +200,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
       <button
         onClick={() => setActiveTab('appearance')}
         className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
-          activeTab === 'appearance' ? 'bg-primary/20 text-white' : 'text-white/60 hover:bg-white/5 hover:text-white'
+          activeTab === 'appearance' ? 'bg-primary/20 text-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'
         }`}
       >
         <Palette size={20} />
         <span>Appearance</span>
       </button>
       
-      <div className="pt-8 mt-8 border-t border-white/10">
+      <div className="pt-8 mt-8 border-t border-border">
         <button
           onClick={onLogout}
           className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-red-400 hover:bg-red-500/10 transition-all"
@@ -226,8 +223,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-white">Public Profile</h2>
-          <p className="text-white/60">Manage how others see you on DotLink</p>
+          <h2 className="text-2xl font-bold text-foreground">Public Profile</h2>
+          <p className="text-muted-foreground">Manage how others see you on DotLink</p>
         </div>
         <GlassButton onClick={handleSaveProfile} disabled={loading} className="flex items-center gap-2">
           {loading ? 'Saving...' : <><Save size={18} /> Save Changes</>}
@@ -248,9 +245,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
       </div>
 
       <div className="space-y-2">
-        <label className="block text-white/80 text-sm font-medium">Bio</label>
+        <label className="block text-foreground/80 text-sm font-medium">Bio</label>
         <textarea
-          className="w-full px-4 py-3 bg-white/5 backdrop-blur-md border border-white/10 rounded-xl text-white placeholder:text-white/40 focus:outline-none focus:border-primary/50 transition-all resize-none h-32"
+          className="w-full px-4 py-3 bg-card backdrop-blur-md border border-border rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary/50 transition-all resize-none h-32"
           value={profileForm.bio}
           onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })}
           placeholder="Tell the world about yourself..."
@@ -259,7 +256,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
 
       <div className="grid grid-cols-2 gap-6">
         <div className="relative">
-          <MapPin className="absolute left-4 top-[42px] text-white/40" size={18} />
+          <MapPin className="absolute left-4 top-[42px] text-muted-foreground" size={18} />
           <GlassInput
             label="Location"
             className="pl-10"
@@ -268,7 +265,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
           />
         </div>
         <div className="relative">
-          <Globe className="absolute left-4 top-[42px] text-white/40" size={18} />
+          <Globe className="absolute left-4 top-[42px] text-muted-foreground" size={18} />
           <GlassInput
             label="Website"
             className="pl-10"
@@ -279,7 +276,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
       </div>
 
       <div className="relative">
-        <Code className="absolute left-4 top-[42px] text-white/40" size={18} />
+        <Code className="absolute left-4 top-[42px] text-muted-foreground" size={18} />
         <GlassInput
           label="Skills (comma separated)"
           className="pl-10"
@@ -293,12 +290,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
   const renderAccountTab = () => (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-white">Account Settings</h2>
-        <p className="text-white/60">Manage your login and security preferences</p>
+        <h2 className="text-2xl font-bold text-foreground">Account Settings</h2>
+        <p className="text-muted-foreground">Manage your login and security preferences</p>
       </div>
 
-      <div className="p-6 bg-white/5 rounded-2xl border border-white/10 space-y-6">
-        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+      <div className="p-6 bg-card rounded-2xl border border-border space-y-6">
+        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
           <Mail size={20} className="text-primary" /> Email Address
         </h3>
         <div className="flex gap-4">
@@ -311,8 +308,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
         </div>
       </div>
 
-      <div className="p-6 bg-white/5 rounded-2xl border border-white/10 space-y-6">
-        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+      <div className="p-6 bg-card rounded-2xl border border-border space-y-6">
+        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
           <Lock size={20} className="text-primary" /> Change Password
         </h3>
         <GlassInput
@@ -344,7 +341,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
         <h3 className="text-lg font-semibold text-red-400 flex items-center gap-2">
           <Trash2 size={20} /> Danger Zone
         </h3>
-        <p className="text-white/60 text-sm">
+        <p className="text-muted-foreground text-sm">
           Once you delete your account, there is no going back. Please be certain.
         </p>
         <GlassButton className="bg-red-500/20 hover:bg-red-500/30 text-red-400 border-red-500/30">
@@ -357,8 +354,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
   const renderNotificationsTab = () => (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-white">Notifications</h2>
-        <p className="text-white/60">Choose what you want to be notified about</p>
+        <h2 className="text-2xl font-bold text-foreground">Notifications</h2>
+        <p className="text-muted-foreground">Choose what you want to be notified about</p>
       </div>
 
       <div className="space-y-4">
@@ -369,15 +366,15 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
           { id: 'productUpdates', label: 'Product Updates', desc: 'News about DotLink features and updates' },
           { id: 'pushEnabled', label: 'Push Notifications', desc: 'Enable push notifications on this device' }
         ].map((item) => (
-          <div key={item.id} className="flex items-center justify-between p-4 bg-white/5 rounded-xl border border-white/10">
+          <div key={item.id} className="flex items-center justify-between p-4 bg-card rounded-xl border border-border">
             <div>
-              <h4 className="text-white font-medium">{item.label}</h4>
-              <p className="text-white/40 text-sm">{item.desc}</p>
+              <h4 className="text-foreground font-medium">{item.label}</h4>
+              <p className="text-muted-foreground text-sm">{item.desc}</p>
             </div>
             <button
               onClick={() => setNotifications({ ...notifications, [item.id]: !notifications[item.id as keyof typeof notifications] })}
               className={`w-12 h-6 rounded-full transition-colors relative ${
-                notifications[item.id as keyof typeof notifications] ? 'bg-primary' : 'bg-white/10'
+                notifications[item.id as keyof typeof notifications] ? 'bg-primary' : 'bg-secondary'
               }`}
             >
               <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${
@@ -393,20 +390,20 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
   const renderPrivacyTab = () => (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-white">Privacy & Safety</h2>
-        <p className="text-white/60">Control who can see your profile and content</p>
+        <h2 className="text-2xl font-bold text-foreground">Privacy & Safety</h2>
+        <p className="text-muted-foreground">Control who can see your profile and content</p>
       </div>
 
       <div className="space-y-6">
-        <div className="p-6 bg-white/5 rounded-2xl border border-white/10 space-y-4">
-          <h3 className="text-lg font-semibold text-white">Profile Visibility</h3>
+        <div className="p-6 bg-card rounded-2xl border border-border space-y-4">
+          <h3 className="text-lg font-semibold text-foreground">Profile Visibility</h3>
           <div className="grid grid-cols-2 gap-4">
             <button
               onClick={() => setPrivacy({ ...privacy, profileVisibility: 'public' })}
               className={`p-4 rounded-xl border text-left transition-all ${
                 privacy.profileVisibility === 'public' 
-                  ? 'bg-primary/20 border-primary text-white' 
-                  : 'bg-transparent border-white/10 text-white/60 hover:bg-white/5'
+                  ? 'bg-primary/20 border-primary text-foreground' 
+                  : 'bg-transparent border-border text-muted-foreground hover:bg-accent'
               }`}
             >
               <div className="flex items-center gap-2 mb-2">
@@ -419,8 +416,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
               onClick={() => setPrivacy({ ...privacy, profileVisibility: 'private' })}
               className={`p-4 rounded-xl border text-left transition-all ${
                 privacy.profileVisibility === 'private' 
-                  ? 'bg-primary/20 border-primary text-white' 
-                  : 'bg-transparent border-white/10 text-white/60 hover:bg-white/5'
+                  ? 'bg-primary/20 border-primary text-foreground' 
+                  : 'bg-transparent border-border text-muted-foreground hover:bg-accent'
               }`}
             >
               <div className="flex items-center gap-2 mb-2">
@@ -432,16 +429,16 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
           </div>
         </div>
 
-        <div className="p-6 bg-white/5 rounded-2xl border border-white/10 space-y-4">
+        <div className="p-6 bg-card rounded-2xl border border-border space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-lg font-semibold text-white">Online Status</h3>
-              <p className="text-white/40 text-sm">Show when you are active</p>
+              <h3 className="text-lg font-semibold text-foreground">Online Status</h3>
+              <p className="text-muted-foreground text-sm">Show when you are active</p>
             </div>
             <button
               onClick={() => setPrivacy({ ...privacy, showOnlineStatus: !privacy.showOnlineStatus })}
               className={`w-12 h-6 rounded-full transition-colors relative ${
-                privacy.showOnlineStatus ? 'bg-success' : 'bg-white/10'
+                privacy.showOnlineStatus ? 'bg-success' : 'bg-secondary'
               }`}
             >
               <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${
@@ -457,12 +454,12 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
   const renderAppearanceTab = () => (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-white">Appearance</h2>
-        <p className="text-white/60">Customize your DotLink experience</p>
+        <h2 className="text-2xl font-bold text-foreground">Appearance</h2>
+        <p className="text-muted-foreground">Customize your DotLink experience</p>
       </div>
 
-      <div className="p-6 bg-white/5 rounded-2xl border border-white/10 space-y-6">
-        <h3 className="text-lg font-semibold text-white">Theme</h3>
+      <div className="p-6 bg-card rounded-2xl border border-border space-y-6">
+        <h3 className="text-lg font-semibold text-foreground">Theme</h3>
         <div className="grid grid-cols-3 gap-4">
           {['dark', 'light', 'system'].map((theme) => (
             <button
@@ -470,8 +467,8 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
               onClick={() => setAppearance({ ...appearance, theme })}
               className={`p-4 rounded-xl border text-center transition-all ${
                 appearance.theme === theme
-                  ? 'bg-primary/20 border-primary text-white'
-                  : 'bg-transparent border-white/10 text-white/60 hover:bg-white/5'
+                  ? 'bg-primary/20 border-primary text-foreground'
+                  : 'bg-transparent border-border text-muted-foreground hover:bg-accent'
               }`}
             >
               {theme === 'dark' && <Moon className="mx-auto mb-2" size={24} />}
@@ -483,15 +480,15 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
         </div>
       </div>
 
-      <div className="p-6 bg-white/5 rounded-2xl border border-white/10 space-y-6">
-        <h3 className="text-lg font-semibold text-white">Accent Color</h3>
+      <div className="p-6 bg-card rounded-2xl border border-border space-y-6">
+        <h3 className="text-lg font-semibold text-foreground">Accent Color</h3>
         <div className="flex gap-4">
           {['purple', 'blue', 'green', 'orange', 'pink'].map((color) => (
             <button
               key={color}
               onClick={() => setAppearance({ ...appearance, accentColor: color })}
               className={`w-10 h-10 rounded-full border-2 transition-all ${
-                appearance.accentColor === color ? 'border-white scale-110' : 'border-transparent hover:scale-105'
+                appearance.accentColor === color ? 'border-foreground scale-110' : 'border-transparent hover:scale-105'
               }`}
               style={{ backgroundColor: `var(--color-${color}, ${color})` }}
             />
@@ -502,14 +499,14 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
   );
 
   return (
-    <div className="min-h-screen bg-midnight-black p-6">
+    <div className="min-h-screen bg-background p-6">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="flex items-center gap-4 mb-8">
           <GlassButton onClick={onBack} variant="ghost" className="p-2">
             <Settings className="rotate-90" size={20} /> Back
           </GlassButton>
-          <h1 className="text-3xl font-bold text-white">Settings</h1>
+          <h1 className="text-3xl font-bold text-foreground">Settings</h1>
         </div>
 
         {successMsg && (
