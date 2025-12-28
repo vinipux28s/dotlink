@@ -53,7 +53,7 @@ export const AuthPage: React.FC<{ onComplete: () => void }> = ({ onComplete }) =
   const handleLogin = async () => {
     if (formData.email && formData.password) {
       try {
-        const response = await api.auth.login({ email: formData.email, password: formData.password });
+        const response = await api.auth.login({ term: formData.email, password: formData.password });
         localStorage.setItem('token', response.token);
         localStorage.setItem('user', JSON.stringify(response.user)); // Assuming response has user info
         onComplete();
