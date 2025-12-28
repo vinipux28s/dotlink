@@ -10,6 +10,7 @@ namespace DotLink.Application.Repositories
     public interface ICommentRepository
     {
         public Task<Comment?> GetByIdAsync(Guid id);
+        Task<List<Comment>> GetByUserIdAsync(Guid userId);
         Task<(List<Comment> Comments, int TotalCount)> GetPaginatedByPostIdAsync(
             Guid postId,
             int pageNumber,
