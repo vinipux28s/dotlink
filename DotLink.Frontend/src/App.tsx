@@ -5,8 +5,9 @@ import { PostCreation } from './components/PostCreation';
 import { UserProfile } from './components/UserProfile';
 import { LoadingState } from './components/LoadingState';
 import { SkeletonLoader } from './components/SkeletonLoader';
+import { Onboarding } from './components/Onboarding';
 
-type AppView = 'auth' | 'loading' | 'dashboard' | 'create-post' | 'profile';
+type AppView = 'auth' | 'loading' | 'dashboard' | 'create-post' | 'profile' | 'onboarding';
 
 export default function App() {
   const [currentView, setCurrentView] = useState<AppView>('auth');
@@ -23,7 +24,16 @@ export default function App() {
     }
   }, [currentView]);
 
-  const handleAuthComplete = () => {
+  const handleAuthComplete = (shouldOnboard = false) => {
+    if (shouldOnboard) {
+      setCurrentView('onboarding');
+    } else {
+      setIsInitialLoad(true);
+      setCurrentView('loading');
+    }
+  };
+
+  const handleOnboardingComplete = () => {
     setIsInitialLoad(true);
     setCurrentView('loading');
   };
@@ -52,6 +62,11 @@ export default function App() {
   // Render authentication page
   if (currentView === 'auth') {
     return <AuthPage onComplete={handleAuthComplete} />;
+  }
+
+  // Render onboarding page
+  if (currentView === 'onboarding') {
+    return <Onboarding onComplete={handleOnboardingComplete} />;
   }
 
   // Render post creation overlay

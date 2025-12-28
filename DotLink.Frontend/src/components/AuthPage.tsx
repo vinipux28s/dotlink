@@ -6,7 +6,7 @@ import { api } from '../services/api';
 
 type AuthView = 'login' | 'register' | 'recover-identify' | 'recover-verify' | 'recover-reset';
 
-export const AuthPage: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
+export const AuthPage: React.FC<{ onComplete: (shouldOnboard?: boolean) => void }> = ({ onComplete }) => {
   const [view, setView] = useState<AuthView>('login');
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -56,7 +56,7 @@ export const AuthPage: React.FC<{ onComplete: () => void }> = ({ onComplete }) =
         const response = await api.auth.login({ term: formData.email, password: formData.password });
         localStorage.setItem('token', response.token);
         localStorage.setItem('user', JSON.stringify(response.user)); // Assuming response has user info
-        onComplete();
+        onComplete(false);
       } catch (error: any) {
         setErrors({ ...errors, form: error.message });
       }
@@ -66,19 +66,20 @@ export const AuthPage: React.FC<{ onComplete: () => void }> = ({ onComplete }) =
   const handleRegister = async () => {
     if (formData.email && formData.password && formData.username) {
       try {
-        const response = await api.auth.register({ 
+        await api.auth.register({ 
           email: formData.email, 
           password: formData.password,
           username: formData.username,
           firstName: formData.username, // Using username as first name for now
           lastName: '' 
         });
-        // Auto login after register or ask to login
-        // For now, let's just switch to login view or auto login
-        // Assuming register returns token too? Or just success.
-        // If just success:
-        setView('login');
-        setSuccess({ ...success, form: 'Registration successful! Please login.' });
+        
+        // Auto login after register
+        const response = await api.auth.login({ term: formData.email, password: formData.password });
+        localStorage.setItem('token', response.token);
+        localStorage.setItem('user', JSON.stringify(response.user));
+        
+        onComplete(true);
       } catch (error: any) {
         setErrors({ ...errors, form: error.message });
       }
