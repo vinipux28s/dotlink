@@ -2,7 +2,7 @@ services:
   dotlink-api:
     image: dotlink-api
     build:
-      context: ./backend
+      context: ./DotLink.Backend
       dockerfile: Dockerfile
     ports:
       - "8080:8080"
