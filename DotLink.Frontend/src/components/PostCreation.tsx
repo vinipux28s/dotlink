@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { GlassCard } from './GlassCard';
 import { GlassButton } from './GlassButton';
+import { api } from '../services/api';
 import {
   X,
   Image as ImageIcon,
@@ -55,36 +56,41 @@ export const PostCreation: React.FC<{ onClose: () => void }> = ({ onClose }) => 
     setTags(tags.filter(tag => tag !== tagToRemove));
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files) {
-      Array.from(files).forEach((file) => {
-        const reader = new FileReader();
-        reader.onload = (event) => {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        try {
+          const response = await api.media.upload(file);
           const newMedia: MediaItem = {
             id: Math.random().toString(36).substr(2, 9),
             type: file.type.startsWith('video') ? 'video' : 'image',
-            url: event.target?.result as string,
-            preview: event.target?.result as string
+            url: response.Url,
+            preview: URL.createObjectURL(file)
           };
-          setMedia([...media, newMedia]);
-        };
-        reader.readAsDataURL(file);
-      });
+          setMedia(prev => [...prev, newMedia]);
+        } catch (error) {
+          console.error('Upload failed', error);
+        }
+      }
     }
   };
 
-  const handlePost = () => {
-    // Simulate post creation
-    console.log({
-      title,
-      content,
-      community,
-      media,
-      tags,
-      scheduledDate: scheduledDate || 'now'
-    });
-    onClose();
+  const handlePost = async () => {
+    try {
+      await api.posts.create({
+        title: title || 'Untitled', // Backend requires title
+        content,
+        community,
+        tags: JSON.stringify(tags),
+        mediaItems: JSON.stringify(media),
+        scheduledDate: scheduledDate || null
+      });
+      onClose();
+    } catch (error) {
+      console.error('Create post failed', error);
+    }
   };
 
   return (
