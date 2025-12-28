@@ -61,6 +61,38 @@ export const Dashboard: React.FC<{
   const [posts, setPosts] = useState<Post[]>([]);
   const [trendingTopics, setTrendingTopics] = useState<{ tag: string; posts: string; trend: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const mapPost = (p: any): Post => ({
+    id: p.id,
+    author: {
+      username: p.owner.username,
+      avatar: p.owner.profilePictureKey || '👨‍💻',
+      verified: p.owner.isVerified
+    },
+    content: p.content,
+    media: p.mediaItems ? JSON.parse(p.mediaItems) : [],
+    likes: 0,
+    comments: 0,
+    shares: p.sharesCount,
+    timestamp: new Date(p.createdAt).toLocaleDateString(),
+    community: p.community || 'general',
+    replies: [] // Initialize empty replies
+  });
+
+  const handleSearch = async (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      try {
+        setLoading(true);
+        const results = await api.posts.search(searchQuery);
+        setPosts(results.map(mapPost));
+      } catch (error) {
+        console.error('Search failed', error);
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -68,27 +100,10 @@ export const Dashboard: React.FC<{
         setLoading(true);
         const [postsData, trendingData] = await Promise.all([
           activeTab === 'home' ? api.posts.getAll() : api.posts.getTrending(),
-          api.posts.getTrending() // Actually this should be tags, but let's use posts for now or add tags endpoint
+          api.posts.getTrending() 
         ]);
 
-        // Map API posts to Frontend posts
-        const mappedPosts = postsData.map((p: any) => ({
-          id: p.id,
-          author: {
-            username: p.owner.username,
-            avatar: p.owner.profilePictureKey || '👨‍💻', // Fallback
-            verified: p.owner.isVerified
-          },
-          content: p.content,
-          media: p.mediaItems ? JSON.parse(p.mediaItems) : [],
-          likes: 0, // Need to add likes to DTO
-          comments: 0, // Need to add comments count to DTO
-          shares: p.sharesCount,
-          timestamp: new Date(p.createdAt).toLocaleDateString(), // Format properly
-          community: p.community || 'general'
-        }));
-
-        setPosts(mappedPosts);
+        setPosts(postsData.map(mapPost));
         
         // Mock trending topics for now or fetch if endpoint exists
         // I added /api/trending/tags, let's use it
@@ -341,6 +356,9 @@ export const Dashboard: React.FC<{
               <input
                 type="text"
                 placeholder="Search DotLink..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={handleSearch}
                 className="w-full pl-12 pr-4 py-3 bg-white/5 backdrop-blur-md border border-white/10 rounded-xl text-off-white placeholder:text-white/40 focus:outline-none focus:border-primary/50 transition-all"
               />
             </div>
