@@ -120,19 +120,6 @@ export const Dashboard: React.FC<{
 
     fetchData();
   }, [activeTab]);
-        // I added /api/trending/tags, let's use it
-        // const tagsData = await api.request('/trending/tags');
-        // setTrendingTopics(tagsData.map((t: any) => ({ tag: t.tag, posts: t.postCount + ' posts', trend: '+10%' })));
-        
-      } catch (error) {
-        console.error('Failed to fetch data', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [activeTab]);
 
   // Mock data removed in favor of API
   const mockComments: Record<string, Comment[]> = {
