@@ -8,6 +8,7 @@ namespace DotLink.Application.Repositories
     public interface IUserRepository
     {
         Task<User?> GetByIdAsync(Guid userId);
+        Task<User?> GetByIdWithDetailsAsync(Guid userId);
         Task<User?> GetByEmailAsync(string email);
         Task<User?> GetByUsernameAsync(string username);
         Task<List<User>> SearchUsersAsync(string searchTerm);
