@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { GlassCard } from './GlassCard';
 import { api } from '../services/api';
+import { signalRService, LiveActivity } from '../services/signalR';
 import { 
   Home, 
   TrendingUp, 
@@ -18,7 +19,10 @@ import {
   ChevronRight,
   Flame,
   Trophy,
-  Zap
+  Zap,
+  ThumbsUp,
+  ThumbsDown,
+  Send
 } from 'lucide-react';
 import { GlassButton } from './GlassButton';
 
@@ -30,6 +34,7 @@ interface Post {
     verified: boolean;
   };
   content: string;
+  contentHtml?: string;
   media?: {
     type: 'image' | 'video';
     url: string;
@@ -63,6 +68,63 @@ export const Dashboard: React.FC<{
   const [trendingTopics, setTrendingTopics] = useState<{ tag: string; posts: string; trend: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [liveActivities, setLiveActivities] = useState<{ user: string; action: string; time: string }[]>([
+    { user: 'user123', action: 'posted in tech', time: 'just now' },
+    { user: 'designer99', action: 'liked a post', time: '1m ago' },
+    { user: 'dev_master', action: 'commented on design', time: '2m ago' }
+  ]);
+  const [votedPosts, setVotedPosts] = useState<Record<string, 'up' | 'down' | null>>({});
+  const [savedPosts, setSavedPosts] = useState<Set<string>>(new Set());
+  const [commentText, setCommentText] = useState<Record<string, string>>({});
+  const [submittingComment, setSubmittingComment] = useState(false);
+
+  // Format time ago helper
+  const formatTimeAgo = (date: Date): string => {
+    const now = new Date();
+    const diff = Math.floor((now.getTime() - date.getTime()) / 1000);
+    
+    if (diff < 60) return 'just now';
+    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    return `${Math.floor(diff / 86400)}d ago`;
+  };
+
+  // SignalR connection for live activities
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+
+    const connectSignalR = async () => {
+      try {
+        await signalRService.start(token);
+        
+        const unsubscribe = signalRService.onLiveActivity((activity: LiveActivity) => {
+          setLiveActivities(prev => {
+            const newActivity = {
+              user: activity.user,
+              action: activity.action,
+              time: formatTimeAgo(activity.timestamp)
+            };
+            // Keep max 10 activities, add new one at start
+            return [newActivity, ...prev.slice(0, 9)];
+          });
+        });
+
+        return () => {
+          unsubscribe();
+          signalRService.stop();
+        };
+      } catch (err) {
+        console.error('Failed to connect to SignalR:', err);
+      }
+    };
+
+    connectSignalR();
+
+    return () => {
+      signalRService.stop();
+    };
+  }, []);
 
   const mapPost = (p: any): Post => ({
     id: p.id,
@@ -72,13 +134,13 @@ export const Dashboard: React.FC<{
       verified: p.owner.isVerified
     },
     content: p.content,
+    contentHtml: p.contentHtml,
     media: p.mediaItems ? JSON.parse(p.mediaItems) : [],
-    likes: 0,
-    comments: 0,
-    shares: p.sharesCount,
+    likes: p.upVotes || 0,
+    comments: p.commentsCount || 0,
+    shares: p.sharesCount || 0,
     timestamp: new Date(p.createdAt).toLocaleDateString(),
     community: p.community || 'general',
-    replies: [] // Initialize empty replies
   });
 
   const handleSearch = async (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -99,10 +161,21 @@ export const Dashboard: React.FC<{
     const fetchData = async () => {
       try {
         setLoading(true);
-        const [postsData, trendingData] = await Promise.all([
-          activeTab === 'home' ? api.posts.getAll() : api.posts.getTrending(),
-          api.posts.getTrendingTags() 
-        ]);
+        
+        // Try personalized feed first (requires auth), fallback to public feed
+        let postsData;
+        try {
+          postsData = activeTab === 'home' 
+            ? await api.posts.getFeed() 
+            : await api.posts.getTrending();
+        } catch {
+          // Fallback to public recent posts if not authenticated
+          postsData = activeTab === 'home'
+            ? await api.posts.getAll()
+            : await api.posts.getTrending();
+        }
+        
+        const trendingData = await api.posts.getTrendingTags();
 
         setPosts(postsData.map(mapPost));
         
@@ -121,6 +194,72 @@ export const Dashboard: React.FC<{
 
     fetchData();
   }, [activeTab]);
+
+  // Handle post voting
+  const handleVote = async (postId: string, isUpvote: boolean) => {
+    try {
+      const currentVote = votedPosts[postId];
+      const newVote = currentVote === (isUpvote ? 'up' : 'down') ? null : (isUpvote ? 'up' : 'down');
+      
+      await api.posts.vote(postId, isUpvote);
+      
+      setVotedPosts(prev => ({ ...prev, [postId]: newVote }));
+      
+      // Update post likes count locally
+      setPosts(prev => prev.map(post => {
+        if (post.id === postId) {
+          let likeDelta = 0;
+          if (currentVote === 'up' && !isUpvote) likeDelta = -2; // Was upvote, now downvote
+          else if (currentVote === 'down' && isUpvote) likeDelta = 2; // Was downvote, now upvote
+          else if (currentVote === null && isUpvote) likeDelta = 1; // No vote, upvote
+          else if (currentVote === null && !isUpvote) likeDelta = -1; // No vote, downvote
+          else if (currentVote === 'up' && newVote === null) likeDelta = -1; // Remove upvote
+          else if (currentVote === 'down' && newVote === null) likeDelta = 1; // Remove downvote
+          
+          return { ...post, likes: post.likes + likeDelta };
+        }
+        return post;
+      }));
+    } catch (error) {
+      console.error('Vote failed', error);
+    }
+  };
+
+  // Handle post saving/bookmarking
+  const handleSave = (postId: string) => {
+    setSavedPosts(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(postId)) {
+        newSet.delete(postId);
+      } else {
+        newSet.add(postId);
+      }
+      return newSet;
+    });
+  };
+
+  // Handle comment submission
+  const handleSubmitComment = async (postId: string) => {
+    const text = commentText[postId]?.trim();
+    if (!text || submittingComment) return;
+    
+    try {
+      setSubmittingComment(true);
+      await api.comments.create(postId, text);
+      
+      // Clear comment input
+      setCommentText(prev => ({ ...prev, [postId]: '' }));
+      
+      // Update comment count locally
+      setPosts(prev => prev.map(post => 
+        post.id === postId ? { ...post, comments: post.comments + 1 } : post
+      ));
+    } catch (error) {
+      console.error('Comment failed', error);
+    } finally {
+      setSubmittingComment(false);
+    }
+  };
 
   // Mock data removed in favor of API
   const mockComments: Record<string, Comment[]> = {
@@ -167,12 +306,6 @@ export const Dashboard: React.FC<{
     { rank: 1, user: 'tech_visionary', karma: 45678, badge: '🏆' },
     { rank: 2, user: 'creative_mind', karma: 38942, badge: '🥈' },
     { rank: 3, user: 'data_scientist', karma: 32156, badge: '🥉' }
-  ];
-
-  const liveActivity = [
-    { user: 'user123', action: 'posted in tech', time: 'just now' },
-    { user: 'designer99', action: 'liked your post', time: '1m ago' },
-    { user: 'dev_master', action: 'commented on design', time: '2m ago' }
   ];
 
   const renderComment = (comment: Comment, depth: number = 0) => (
@@ -243,7 +376,14 @@ export const Dashboard: React.FC<{
       </div>
 
       {/* Post Content */}
-      <p className="text-off-white mb-4">{post.content}</p>
+      {post.contentHtml ? (
+        <div 
+          className="text-off-white mb-4 prose prose-invert prose-sm max-w-none"
+          dangerouslySetInnerHTML={{ __html: post.contentHtml }}
+        />
+      ) : (
+        <p className="text-off-white mb-4">{post.content}</p>
+      )}
 
       {/* Post Media */}
       {post.media && post.media.length > 0 && (
@@ -259,11 +399,27 @@ export const Dashboard: React.FC<{
 
       {/* Post Actions */}
       <div className="flex items-center gap-6 pt-4 border-t border-white/10">
-        <button className="flex items-center gap-2 text-off-white/60 hover:text-primary transition-colors group">
-          <Heart size={18} className="group-hover:fill-primary" />
+        <button 
+          onClick={() => handleVote(post.id, true)}
+          className={`flex items-center gap-2 transition-colors group ${
+            votedPosts[post.id] === 'up' ? 'text-primary' : 'text-off-white/60 hover:text-primary'
+          }`}
+        >
+          <ThumbsUp size={18} className={votedPosts[post.id] === 'up' ? 'fill-primary' : 'group-hover:fill-primary/50'} />
           <span>{post.likes.toLocaleString()}</span>
         </button>
-        <button className="flex items-center gap-2 text-off-white/60 hover:text-success transition-colors">
+        <button 
+          onClick={() => handleVote(post.id, false)}
+          className={`flex items-center gap-2 transition-colors group ${
+            votedPosts[post.id] === 'down' ? 'text-error' : 'text-off-white/60 hover:text-error'
+          }`}
+        >
+          <ThumbsDown size={18} className={votedPosts[post.id] === 'down' ? 'fill-error' : 'group-hover:fill-error/50'} />
+        </button>
+        <button 
+          onClick={() => setExpandedPost(expandedPost === post.id ? null : post.id)}
+          className="flex items-center gap-2 text-off-white/60 hover:text-success transition-colors"
+        >
           <MessageCircle size={18} />
           <span>{post.comments}</span>
         </button>
@@ -271,16 +427,43 @@ export const Dashboard: React.FC<{
           <Share2 size={18} />
           <span>{post.shares}</span>
         </button>
-        <button className="ml-auto text-off-white/60 hover:text-primary transition-colors">
-          <Bookmark size={18} />
+        <button 
+          onClick={() => handleSave(post.id)}
+          className={`ml-auto transition-colors ${
+            savedPosts.has(post.id) ? 'text-primary' : 'text-off-white/60 hover:text-primary'
+          }`}
+        >
+          <Bookmark size={18} className={savedPosts.has(post.id) ? 'fill-primary' : ''} />
         </button>
       </div>
 
       {/* Comments Section */}
-      {expandedPost === post.id && mockComments[post.id] && (
+      {expandedPost === post.id && (
         <div className="mt-6 pt-6 border-t border-white/10">
-          <h4 className="font-semibold text-off-white mb-4">Comments</h4>
-          {mockComments[post.id].map(comment => renderComment(comment))}
+          <h4 className="font-semibold text-off-white mb-4">Comments ({post.comments})</h4>
+          
+          {/* Add Comment Input */}
+          <div className="flex gap-3 mb-4">
+            <input
+              type="text"
+              value={commentText[post.id] || ''}
+              onChange={(e) => setCommentText(prev => ({ ...prev, [post.id]: e.target.value }))}
+              onKeyPress={(e) => e.key === 'Enter' && handleSubmitComment(post.id)}
+              placeholder="Write a comment..."
+              className="flex-1 bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-off-white placeholder-off-white/40 focus:outline-none focus:border-primary"
+            />
+            <button
+              onClick={() => handleSubmitComment(post.id)}
+              disabled={!commentText[post.id]?.trim() || submittingComment}
+              className="px-4 py-2 bg-primary rounded-lg text-white disabled:opacity-50 disabled:cursor-not-allowed hover:bg-primary/80 transition-colors"
+            >
+              <Send size={18} />
+            </button>
+          </div>
+          
+          {mockComments[post.id]?.map(comment => renderComment(comment))}
+        </div>
+      )}
         </div>
       )}
     </GlassCard>
@@ -448,7 +631,7 @@ export const Dashboard: React.FC<{
                 </h3>
               </div>
               <div className="space-y-3">
-                {liveActivity.map((activity, i) => (
+                {liveActivities.map((activity, i) => (
                   <div key={i} className="flex items-start gap-3">
                     <div className="w-2 h-2 bg-success rounded-full mt-2 animate-pulse" />
                     <div className="flex-1">
