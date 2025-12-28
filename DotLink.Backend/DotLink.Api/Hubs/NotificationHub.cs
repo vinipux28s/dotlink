@@ -13,6 +13,8 @@ namespace DotLink.Api.Hubs
             if (!string.IsNullOrEmpty(userId))
             {
                 await Groups.AddToGroupAsync(Context.ConnectionId, $"user-{userId}");
+                // Also add to global activity feed
+                await Groups.AddToGroupAsync(Context.ConnectionId, "live-activity");
             }
             await base.OnConnectedAsync();
         }
@@ -23,8 +25,20 @@ namespace DotLink.Api.Hubs
             if (!string.IsNullOrEmpty(userId))
             {
                 await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"user-{userId}");
+                await Groups.RemoveFromGroupAsync(Context.ConnectionId, "live-activity");
             }
             await base.OnDisconnectedAsync(exception);
+        }
+
+        // Subscribe to specific community activities
+        public async Task JoinCommunity(string communityName)
+        {
+            await Groups.AddToGroupAsync(Context.ConnectionId, $"community-{communityName}");
+        }
+
+        public async Task LeaveCommunity(string communityName)
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"community-{communityName}");
         }
     }
 }
