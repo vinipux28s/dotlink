@@ -119,8 +119,16 @@ export const AuthPage: React.FC<{ onComplete: () => void }> = ({ onComplete }) =
       <div>
         <h2 className="text-4xl font-extrabold text-off-white mb-2">Welcome Back</h2>
         <p className="text-off-white/60">Sign in to continue to DotLink</p>
-        {errors.form && <p className="text-red-500 mt-2">{errors.form}</p>}
-        {success.form && <p className="text-green-500 mt-2">{success.form}</p>}
+        {errors.form && (
+          <div className="bg-red-500/10 border border-red-500/50 text-red-500 p-3 rounded-lg mt-4 text-sm">
+            {errors.form}
+          </div>
+        )}
+        {success.form && (
+          <div className="bg-green-500/10 border border-green-500/50 text-green-500 p-3 rounded-lg mt-4 text-sm">
+            {success.form}
+          </div>
+        )}
       </div>
 
       <GlassInput
@@ -211,8 +219,16 @@ export const AuthPage: React.FC<{ onComplete: () => void }> = ({ onComplete }) =
       <div>
         <h2 className="text-4xl font-extrabold text-off-white mb-2">Create Account</h2>
         <p className="text-off-white/60">Join DotLink today</p>
-        {errors.form && <p className="text-red-500 mt-2">{errors.form}</p>}
-        {success.form && <p className="text-green-500 mt-2">{success.form}</p>}
+        {errors.form && (
+          <div className="bg-red-500/10 border border-red-500/50 text-red-500 p-3 rounded-lg mt-4 text-sm">
+            {errors.form}
+          </div>
+        )}
+        {success.form && (
+          <div className="bg-green-500/10 border border-green-500/50 text-green-500 p-3 rounded-lg mt-4 text-sm">
+            {success.form}
+          </div>
+        )}
       </div>
 
       <GlassInput
