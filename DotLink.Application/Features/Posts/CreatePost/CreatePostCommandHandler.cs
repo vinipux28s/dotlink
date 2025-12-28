@@ -24,7 +24,11 @@ namespace DotLink.Application.Features.Posts.CreatePost
                 Guid.NewGuid(),
                 request.UserId,
                 request.Title,
-                request.Content
+                request.Content,
+                request.Tags,
+                request.Community,
+                request.ScheduledDate,
+                request.MediaItems
             );
 
             await _postRepository.AddAsync(newPost);

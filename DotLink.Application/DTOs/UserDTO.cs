@@ -16,8 +16,15 @@ namespace DotLink.Application.DTOs
         public string Email { get; set; }
         public string? Bio { get; set; }
         public string? ProfilePictureKey { get; set; }
+        public string? CoverImageKey { get; set; }
+        public string? Location { get; set; }
+        public string? Website { get; set; }
+        public string? Skills { get; set; }
+        public bool IsVerified { get; set; }
+        public int Karma { get; set; }
 
         public int FollowersCount { get; set; }
+        public int FollowingCount { get; set; }
 
         public DateTime? UpdatedAt { get; set; }
         public DateTime CreatedAt { get; set; }

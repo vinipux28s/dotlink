@@ -19,7 +19,13 @@ namespace DotLink.Domain.Entities
         public string PasswordHash { get; private set; } = String.Empty;
 
         public string? ProfilePictureKey { get; private set; }
+        public string? CoverImageKey { get; private set; }
         public string? Bio { get; private set; }
+        public string? Location { get; private set; }
+        public string? Website { get; private set; }
+        public string? Skills { get; private set; } // Stored as JSON
+        public bool IsVerified { get; private set; } = false;
+        public int Karma { get; private set; } = 0;
 
         public ICollection<UserRole> UserRoles { get; set; } = new HashSet<UserRole>();
 
