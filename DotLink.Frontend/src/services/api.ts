@@ -50,6 +50,7 @@ export const api = {
   posts: {
     getAll: () => api.request('/post'), // Assuming GET /api/post returns all posts or paginated
     getTrending: () => api.request('/trending/posts'),
+    getTrendingTags: () => api.request('/trending/tags'),
     create: (data: any) => api.request('/post', { method: 'POST', body: JSON.stringify(data) }),
     search: (query: string) => api.request(`/search/posts?q=${encodeURIComponent(query)}`),
   },
