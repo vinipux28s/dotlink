@@ -38,7 +38,7 @@ namespace DotLink.Api.Controllers
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetUserById(Guid id)
         {
-            var user = await _userRepository.GetByIdAsync(id);
+            var user = await _userRepository.GetByIdWithDetailsAsync(id);
             return user == null ? NotFound() : Ok(_mapperService.MapToUserDTO(user));
         }
 
@@ -58,7 +58,7 @@ namespace DotLink.Api.Controllers
         {
             if (!TryGetUserId(out var userId)) return Unauthorized();
 
-            var user = await _userRepository.GetByIdAsync(userId);
+            var user = await _userRepository.GetByIdWithDetailsAsync(userId);
             return user == null ? NotFound() : Ok(_mapperService.MapToUserDTO(user));
         }
 

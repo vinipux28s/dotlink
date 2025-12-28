@@ -5,6 +5,7 @@ using System.Security.Claims;
 using DotLink.Application.Features.Posts.GetPostById;
 using DotLink.Application.Features.Posts.CreatePost;
 using DotLink.Application.Features.Posts.GetRecentPosts;
+using DotLink.Application.Features.Posts.GetPersonalizedFeed;
 using DotLink.Application.Features.Posts.CastVote;
 using DotLink.Application.Features.Posts.UpdatePost;
 using DotLink.Application.Features.Posts.DeletePost;
@@ -52,6 +53,24 @@ namespace DotLink.Api.Controllers
         [ProducesResponseType(typeof(IEnumerable<object>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetRecentPosts([FromQuery] GetRecentPostsQuery query, CancellationToken cancellationToken)
         {
+            var posts = await _mediator.Send(query, cancellationToken);
+            return Ok(posts);
+        }
+
+        [HttpGet("feed")]
+        [ProducesResponseType(typeof(IEnumerable<object>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GetPersonalizedFeed([FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10, CancellationToken cancellationToken = default)
+        {
+            if (!TryGetUserId(out var userId)) return Unauthorized();
+
+            var query = new GetPersonalizedFeedQuery
+            {
+                UserId = userId,
+                PageNumber = pageNumber,
+                PageSize = pageSize
+            };
+            
             var posts = await _mediator.Send(query, cancellationToken);
             return Ok(posts);
         }
