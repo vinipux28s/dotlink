@@ -19,6 +19,10 @@ export const api = {
       throw new Error(error.message || response.statusText);
     }
 
+    if (response.status === 204) {
+      return null;
+    }
+
     return response.json();
   },
 
