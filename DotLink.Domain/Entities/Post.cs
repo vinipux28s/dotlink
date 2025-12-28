@@ -11,6 +11,11 @@ namespace DotLink.Domain.Entities
         public Guid Id { get; init; }
         public string Title { get; private set; } = String.Empty;
         public string Content { get; private set; } = String.Empty;
+        public string? Tags { get; private set; } // Stored as JSON
+        public string? Community { get; private set; }
+        public DateTime? ScheduledDate { get; private set; }
+        public string? MediaItems { get; private set; } // Stored as JSON
+        public int SharesCount { get; private set; } = 0;
         public Guid OwnerId { get; private set; }
         public User? Owner { get; private set; } = null!;
         public ICollection<Comment> Comments { get; private set; } = new List<Comment>();
@@ -18,12 +23,16 @@ namespace DotLink.Domain.Entities
 
         private Post() { }
 
-        public Post(Guid id, Guid authorId, string title, string content)
+        public Post(Guid id, Guid authorId, string title, string content, string? tags = null, string? community = null, DateTime? scheduledDate = null, string? mediaItems = null)
         {
             Id = id;
             Title = title;
             Content = content;
             OwnerId = authorId;
+            Tags = tags;
+            Community = community;
+            ScheduledDate = scheduledDate;
+            MediaItems = mediaItems;
         }
         public void UpdateTitle(string newTitle)
         {

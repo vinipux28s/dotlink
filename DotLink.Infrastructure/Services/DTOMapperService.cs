@@ -25,7 +25,14 @@ namespace DotLink.Infrastructure.Services
                 LastName = user.LastName,
                 Bio = user.Bio,
                 ProfilePictureKey = user.ProfilePictureKey,
+                CoverImageKey = user.CoverImageKey,
+                Location = user.Location,
+                Website = user.Website,
+                Skills = user.Skills,
+                IsVerified = user.IsVerified,
+                Karma = user.Karma,
                 FollowersCount = user.Followers?.Count ?? 0,
+                FollowingCount = user.Following?.Count ?? 0,
                 CreatedAt = user.CreatedAt
             };
         }
@@ -37,6 +44,7 @@ namespace DotLink.Infrastructure.Services
                 Id = user.Id,
                 Username = user.Username,
                 ProfilePictureKey = user.ProfilePictureKey,
+                IsVerified = user.IsVerified,
                 FollowersCount = user.Followers?.Count ?? 0
             };
         }
@@ -48,6 +56,11 @@ namespace DotLink.Infrastructure.Services
                 Id = post.Id,
                 Title = post.Title,
                 Content = post.Content,
+                Tags = post.Tags,
+                Community = post.Community,
+                ScheduledDate = post.ScheduledDate,
+                SharesCount = post.SharesCount,
+                MediaItems = post.MediaItems,
                 Owner = MapToUserDTOPartial(post.Owner),
                 CreatedAt = post.CreatedAt,
                 UpdatedAt = post.UpdatedAt ?? post.CreatedAt,
