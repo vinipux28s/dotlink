@@ -52,9 +52,9 @@ export const UserProfile: React.FC<UserProfileProps> = ({
         }
         
         if (userData) {
-            setBio(userData.bio || 'Full-stack developer | AI enthusiast | Building the future of social tech');
-            setLocation(userData.location || 'San Francisco, CA');
-            setWebsite(userData.website || 'https://dotlink.dev');
+            setBio(userData.bio || '');
+            setLocation(userData.location || '');
+            setWebsite(userData.website || '');
         }
       } catch (error) {
         console.error('Failed to fetch profile', error);
