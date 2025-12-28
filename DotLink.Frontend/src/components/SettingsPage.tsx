@@ -69,11 +69,49 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
     allowMessages: 'everyone'
   });
 
-  const [appearance, setAppearance] = useState({
-    theme: 'dark',
-    accentColor: 'purple',
-    reducedMotion: false
+  const [appearance, setAppearance] = useState(() => {
+    const saved = localStorage.getItem('appearance');
+    return saved ? JSON.parse(saved) : {
+      theme: 'dark',
+      accentColor: 'purple',
+      reducedMotion: false
+    };
   });
+
+  // Apply appearance settings
+  useEffect(() => {
+    localStorage.setItem('appearance', JSON.stringify(appearance));
+
+    // Apply Theme
+    const root = document.documentElement;
+    if (appearance.theme === 'dark') {
+      root.classList.add('dark');
+    } else if (appearance.theme === 'light') {
+      root.classList.remove('dark');
+    } else if (appearance.theme === 'system') {
+      if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+    }
+
+    // Apply Accent Color
+    const colors: Record<string, string> = {
+      purple: '#8B5CF6',
+      blue: '#3B82F6',
+      green: '#22C55E',
+      orange: '#F97316',
+      pink: '#EC4899'
+    };
+    
+    const color = colors[appearance.accentColor] || colors.purple;
+    root.style.setProperty('--primary', color);
+    
+    // Also update the RGB values if needed by Tailwind opacity modifiers
+    // Assuming Tailwind uses hex, but sometimes it needs r g b
+    // For now, just setting --primary should work if globals.css uses it directly
+  }, [appearance]);
 
   useEffect(() => {
     fetchUserData();
