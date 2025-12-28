@@ -54,7 +54,8 @@ interface Comment {
 export const Dashboard: React.FC<{ 
   onCreatePost: () => void;
   onViewProfile: () => void;
-}> = ({ onCreatePost, onViewProfile }) => {
+  onViewSettings?: () => void;
+}> = ({ onCreatePost, onViewProfile, onViewSettings }) => {
   const [activeTab, setActiveTab] = useState<'home' | 'trending'>('home');
   const [expandedPost, setExpandedPost] = useState<string | null>(null);
   const [hoveredComment, setHoveredComment] = useState<string | null>(null);
@@ -333,6 +334,7 @@ export const Dashboard: React.FC<{
               <User size={24} />
             </button>
             <button
+              onClick={onViewSettings}
               className="w-full h-16 rounded-xl bg-white/5 text-off-white/60 hover:bg-white/10 flex items-center justify-center transition-all duration-300"
               title="Settings"
             >

@@ -6,8 +6,9 @@ import { UserProfile } from './components/UserProfile';
 import { LoadingState } from './components/LoadingState';
 import { SkeletonLoader } from './components/SkeletonLoader';
 import { Onboarding } from './components/Onboarding';
+import { SettingsPage } from './components/SettingsPage';
 
-type AppView = 'auth' | 'loading' | 'dashboard' | 'create-post' | 'profile' | 'onboarding';
+type AppView = 'auth' | 'loading' | 'dashboard' | 'create-post' | 'profile' | 'onboarding' | 'settings';
 
 export default function App() {
   const [currentView, setCurrentView] = useState<AppView>('auth');
@@ -50,8 +51,18 @@ export default function App() {
     setCurrentView('profile');
   };
 
+  const handleViewSettings = () => {
+    setCurrentView('settings');
+  };
+
   const handleBackToDashboard = () => {
     setCurrentView('dashboard');
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setCurrentView('auth');
   };
 
   // Render loading state
@@ -69,11 +80,16 @@ export default function App() {
     return <Onboarding onComplete={handleOnboardingComplete} />;
   }
 
+  // Render settings page
+  if (currentView === 'settings') {
+    return <SettingsPage onBack={handleBackToDashboard} onLogout={handleLogout} />;
+  }
+
   // Render post creation overlay
   if (currentView === 'create-post') {
     return (
       <>
-        <Dashboard onCreatePost={handleCreatePost} onViewProfile={handleViewProfile} />
+        <Dashboard onCreatePost={handleCreatePost} onViewProfile={handleViewProfile} onViewSettings={handleViewSettings} />
         <PostCreation onClose={handleClosePostCreation} />
       </>
     );
@@ -85,5 +101,5 @@ export default function App() {
   }
 
   // Render main dashboard
-  return <Dashboard onCreatePost={handleCreatePost} onViewProfile={handleViewProfile} />;
+  return <Dashboard onCreatePost={handleCreatePost} onViewProfile={handleViewProfile} onViewSettings={handleViewSettings} />;
 }
