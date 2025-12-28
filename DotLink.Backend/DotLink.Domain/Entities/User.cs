@@ -95,6 +95,24 @@ namespace DotLink.Domain.Entities
             UpdatedAt = DateTime.UtcNow;
         }
 
+        public void UpdateLocation(string? location)
+        {
+            Location = location;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void UpdateWebsite(string? website)
+        {
+            Website = website;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void UpdateSkills(string? skills)
+        {
+            Skills = skills;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
         public bool VerifyPassword(string password)
         {
             return BCrypt.Net.BCrypt.Verify(password, this.PasswordHash);

@@ -45,6 +45,18 @@ namespace DotLink.Application.Features.Users.UpdateUserProfile
             {
                 user.UpdateBio(request.NewBio);
             }
+            if (request.Location != null)
+            {
+                user.UpdateLocation(request.Location);
+            }
+            if (request.Website != null)
+            {
+                user.UpdateWebsite(request.Website);
+            }
+            if (request.Skills != null)
+            {
+                user.UpdateSkills(request.Skills);
+            }
             if (!string.IsNullOrWhiteSpace(request.newFirstName) && !string.IsNullOrWhiteSpace(request.newLastName))
             {
                 user.UpdateName(request.newFirstName, request.newLastName);

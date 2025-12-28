@@ -3,6 +3,7 @@ using DotLink.Application.DTOs;
 using DotLink.Application.Features.Users.ChangePassword;
 using DotLink.Application.Features.Users.RemoveProfilePicture;
 using DotLink.Application.Features.Users.UploadProfilePicture;
+using DotLink.Application.Features.Users.UpdateUserProfile;
 using DotLink.Application.Features.Users.FollowUser;
 using DotLink.Application.Features.Users.UnfollowUser;
 using DotLink.Application.Features.Users.GetFollowers;
