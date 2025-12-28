@@ -14,18 +14,24 @@ namespace DotLink.Application.Features.Comments.CreateComment
     {
         private readonly ICommentRepository _commentRepository;
         private readonly IPostRepository _postRepository;
+        private readonly IUserRepository _userRepository;
         private readonly INotificationService _notificationService;
+        private readonly ILiveActivityService _liveActivityService;
         private readonly ILogger<CreateCommentCommandHandler> _logger;
 
         public CreateCommentCommandHandler(
             ICommentRepository commentRepository, 
-            IPostRepository postRepository, 
+            IPostRepository postRepository,
+            IUserRepository userRepository,
             INotificationService notificationService,
+            ILiveActivityService liveActivityService,
             ILogger<CreateCommentCommandHandler> logger)
         {
             _commentRepository = commentRepository;
             _postRepository = postRepository;
+            _userRepository = userRepository;
             _notificationService = notificationService;
+            _liveActivityService = liveActivityService;
             _logger = logger;
         }
 
@@ -68,6 +74,30 @@ namespace DotLink.Application.Features.Comments.CreateComment
                     $"Someone commented on your post: {postExists.Title}",
                     "NewComment"
                 );
+            }
+
+            // Broadcast live activity
+            var commenter = await _userRepository.GetByIdAsync(request.UserId);
+            if (commenter != null)
+            {
+                var activity = new LiveActivity
+                {
+                    Type = "comment",
+                    User = commenter.Username,
+                    UserAvatar = commenter.ProfilePictureKey,
+                    Action = request.ParentCommentId.HasValue ? "replied to a comment" : "commented on a post",
+                    TargetId = postExists.Id.ToString(),
+                    TargetTitle = postExists.Title,
+                    Community = postExists.Community
+                };
+
+                await _liveActivityService.BroadcastActivityAsync(activity);
+
+                // Notify post owner
+                if (postExists.OwnerId != request.UserId)
+                {
+                    await _liveActivityService.NotifyUserAsync(postExists.OwnerId.ToString(), activity);
+                }
             }
 
             _logger.LogInformation("Comment {CommentId} created by User {UserId} on Post {PostId}", newComment.Id, request.UserId, request.PostId);
