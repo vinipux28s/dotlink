@@ -5,5 +5,7 @@ namespace DotLink.Application.Services
     public interface IJwtService
     {
         string GenerateToken(User user);
+        string GenerateTempToken(string userId);
+        string? ValidateTempToken(string token);
     }
 }
