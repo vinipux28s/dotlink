@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { GlassCard } from './GlassCard';
+import { api } from '../services/api';
 import { 
   Home, 
   TrendingUp, 
@@ -57,58 +58,54 @@ export const Dashboard: React.FC<{
   const [activeTab, setActiveTab] = useState<'home' | 'trending'>('home');
   const [expandedPost, setExpandedPost] = useState<string | null>(null);
   const [hoveredComment, setHoveredComment] = useState<string | null>(null);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [trendingTopics, setTrendingTopics] = useState<{ tag: string; posts: string; trend: string }[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const mockPosts: Post[] = [
-    {
-      id: '1',
-      author: {
-        username: 'tech_visionary',
-        avatar: '👨‍💻',
-        verified: true
-      },
-      content: 'Just deployed our new AI-powered recommendation engine on DotLink! The results are mind-blowing. Engagement up 300% in beta testing. 🚀',
-      media: [
-        { type: 'image', url: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800' }
-      ],
-      likes: 1247,
-      comments: 89,
-      shares: 234,
-      timestamp: '2h ago',
-      community: 'tech'
-    },
-    {
-      id: '2',
-      author: {
-        username: 'creative_mind',
-        avatar: '🎨',
-        verified: false
-      },
-      content: 'The future of design is here. Cyber-minimalism meets functionality in the most beautiful way. What do you think about this new trend?',
-      likes: 892,
-      comments: 67,
-      shares: 145,
-      timestamp: '4h ago',
-      community: 'design'
-    },
-    {
-      id: '3',
-      author: {
-        username: 'data_scientist',
-        avatar: '📊',
-        verified: true
-      },
-      content: 'Analyzed 10M+ social interactions. Here\'s what I found about engagement patterns in 2025. Thread 🧵',
-      media: [
-        { type: 'image', url: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800' }
-      ],
-      likes: 2156,
-      comments: 134,
-      shares: 567,
-      timestamp: '6h ago',
-      community: 'data'
-    }
-  ];
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const [postsData, trendingData] = await Promise.all([
+          activeTab === 'home' ? api.posts.getAll() : api.posts.getTrending(),
+          api.posts.getTrending() // Actually this should be tags, but let's use posts for now or add tags endpoint
+        ]);
 
+        // Map API posts to Frontend posts
+        const mappedPosts = postsData.map((p: any) => ({
+          id: p.id,
+          author: {
+            username: p.owner.username,
+            avatar: p.owner.profilePictureKey || '👨‍💻', // Fallback
+            verified: p.owner.isVerified
+          },
+          content: p.content,
+          media: p.mediaItems ? JSON.parse(p.mediaItems) : [],
+          likes: 0, // Need to add likes to DTO
+          comments: 0, // Need to add comments count to DTO
+          shares: p.sharesCount,
+          timestamp: new Date(p.createdAt).toLocaleDateString(), // Format properly
+          community: p.community || 'general'
+        }));
+
+        setPosts(mappedPosts);
+        
+        // Mock trending topics for now or fetch if endpoint exists
+        // I added /api/trending/tags, let's use it
+        // const tagsData = await api.request('/trending/tags');
+        // setTrendingTopics(tagsData.map((t: any) => ({ tag: t.tag, posts: t.postCount + ' posts', trend: '+10%' })));
+        
+      } catch (error) {
+        console.error('Failed to fetch data', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [activeTab]);
+
+  // Mock data removed in favor of API
   const mockComments: Record<string, Comment[]> = {
     '1': [
       {
@@ -142,12 +139,12 @@ export const Dashboard: React.FC<{
     ]
   };
 
-  const trendingTopics = [
-    { tag: 'CyberMinimalism', posts: '12.4K', trend: '+145%' },
-    { tag: 'AIRevolution', posts: '8.9K', trend: '+89%' },
-    { tag: 'Web3Social', posts: '6.2K', trend: '+67%' },
-    { tag: 'DesignSystems', posts: '4.1K', trend: '+34%' }
-  ];
+  // const trendingTopics = [
+  //   { tag: 'CyberMinimalism', posts: '12.4K', trend: '+145%' },
+  //   { tag: 'AIRevolution', posts: '8.9K', trend: '+89%' },
+  //   { tag: 'Web3Social', posts: '6.2K', trend: '+67%' },
+  //   { tag: 'DesignSystems', posts: '4.1K', trend: '+34%' }
+  // ];
 
   const leaderboard = [
     { rank: 1, user: 'tech_visionary', karma: 45678, badge: '🏆' },
@@ -351,7 +348,11 @@ export const Dashboard: React.FC<{
 
           {/* Feed */}
           <div>
-            {mockPosts.map(renderPost)}
+            {loading ? (
+              <div className="text-center text-off-white/60 py-8">Loading posts...</div>
+            ) : (
+              posts.map(renderPost)
+            )}
           </div>
 
           {/* Load More */}
