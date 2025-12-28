@@ -7,6 +7,7 @@ using DotLink.Application.Features.Users.FollowUser;
 using DotLink.Application.Features.Users.UnfollowUser;
 using DotLink.Application.Features.Users.GetFollowers;
 using DotLink.Application.Features.Users.GetFollowings;
+using DotLink.Application.Features.Users.GetUserStats;
 using DotLink.Application.Repositories;
 using DotLink.Application.Services;
 using MediatR;
@@ -38,6 +39,13 @@ namespace DotLink.Api.Controllers
         {
             var user = await _userRepository.GetByIdAsync(id);
             return user == null ? NotFound() : Ok(_mapperService.MapToUserDTO(user));
+        }
+
+        [HttpGet("{id:guid}/stats")]
+        public async Task<IActionResult> GetUserStats(Guid id)
+        {
+            var result = await _mediator.Send(new GetUserStatsQuery { UserId = id });
+            return Ok(result);
         }
 
         [Authorize]
