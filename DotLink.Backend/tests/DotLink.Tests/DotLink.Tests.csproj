@@ -25,7 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\DotLink.Api\DotLink.Api\DotLink.Api.csproj" />
+    <ProjectReference Include="..\..\DotLink.Api\DotLink.Api.csproj" />
     <ProjectReference Include="..\..\DotLink.Application\DotLink.Application.csproj" />
     <ProjectReference Include="..\..\DotLink.Infrastructure\DotLink.Infrastructure.csproj" />
     <ProjectReference Include="..\..\DotLink.Domain\DotLink.Domain.csproj" />

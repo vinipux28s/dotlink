@@ -22,7 +22,7 @@ export const GlassInput = forwardRef<HTMLInputElement, GlassInputProps>(
         {label && (
           <label className="block mb-2 text-off-white/80">{label}</label>
         )}
-        <div className={`relative ${getGlowClass()} transition-all duration-300`}>
+        <div className={`relative ${getGlowClass()} transition-all duration-300 rounded-xl`}>
           <input
             ref={ref}
             className={`

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { GlassCard } from './GlassCard';
 import { GlassButton } from './GlassButton';
+import { api } from '../services/api';
 import {
   Edit3,
   MapPin,
@@ -31,11 +32,53 @@ export const UserProfile: React.FC<UserProfileProps> = ({
 }) => {
   const [viewMode, setViewMode] = useState<'public' | 'private'>(isOwnProfile ? 'private' : 'public');
   const [isEditing, setIsEditing] = useState(false);
-  const [bio, setBio] = useState('Full-stack developer | AI enthusiast | Building the future of social tech');
-  const [location, setLocation] = useState('San Francisco, CA');
-  const [website, setWebsite] = useState('https://dotlink.dev');
+  const [bio, setBio] = useState('');
+  const [location, setLocation] = useState('');
+  const [website, setWebsite] = useState('');
+  const [user, setUser] = useState<any>(null);
+  const [stats, setStats] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const userData = {
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const userData = await api.auth.me(); // Always fetch own profile for now as we don't have routing yet
+        setUser(userData);
+        
+        if (userData && userData.id) {
+            const statsData = await api.users.getStats(userData.id);
+            setStats(statsData);
+        }
+        
+        if (userData) {
+            setBio(userData.bio || 'Full-stack developer | AI enthusiast | Building the future of social tech');
+            setLocation(userData.location || 'San Francisco, CA');
+            setWebsite(userData.website || 'https://dotlink.dev');
+        }
+      } catch (error) {
+        console.error('Failed to fetch profile', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  // Fallback data if loading or error
+  const displayUser = user ? {
+    username: user.username,
+    avatar: user.profilePictureKey || '👨‍💻',
+    verified: user.isVerified,
+    coverImage: user.coverImageKey || 'https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?w=1200',
+    joinDate: new Date(user.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+    stats: {
+      posts: stats.reduce((acc, curr) => acc + curr.posts, 0),
+      karma: user.karma,
+      followers: user.followersCount,
+      following: user.followingCount
+    }
+  } : {
     username: 'tech_visionary',
     avatar: '👨‍💻',
     verified: true,
@@ -49,7 +92,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({
     }
   };
 
-  const skillsTags = ['React', 'TypeScript', 'Node.js', 'AI/ML', 'UI/UX', 'Blockchain'];
+  const skillsTags = user?.skills ? JSON.parse(user.skills) : ['React', 'TypeScript', 'Node.js', 'AI/ML', 'UI/UX', 'Blockchain'];
 
   const topPosts = [
     {
@@ -75,7 +118,11 @@ export const UserProfile: React.FC<UserProfileProps> = ({
     }
   ];
 
-  const activityData = [
+  const activityData = stats.length > 0 ? stats.map(s => ({
+    month: s.month,
+    posts: s.posts,
+    karma: s.karma
+  })) : [
     { month: 'Jan', posts: 24, karma: 3200 },
     { month: 'Feb', posts: 31, karma: 4100 },
     { month: 'Mar', posts: 28, karma: 3800 },
@@ -106,7 +153,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({
       {/* Cover Image */}
       <div className="relative h-72 overflow-hidden">
         <img
-          src={userData.coverImage}
+          src={displayUser.coverImage}
           alt="Cover"
           className="w-full h-full object-cover"
         />
@@ -128,7 +175,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({
               {/* Avatar */}
               <div className="relative">
                 <div className="w-32 h-32 text-7xl bg-gradient-to-br from-primary/20 to-success/20 rounded-2xl flex items-center justify-center border-4 border-midnight-black">
-                  {userData.avatar}
+                  {displayUser.avatar}
                 </div>
                 {isOwnProfile && (
                   <button className="absolute bottom-0 right-0 w-10 h-10 bg-primary rounded-lg flex items-center justify-center hover:bg-primary/90 transition-all">
@@ -143,9 +190,9 @@ export const UserProfile: React.FC<UserProfileProps> = ({
                   <div>
                     <div className="flex items-center gap-2 mb-1">
                       <h1 className="text-3xl font-extrabold text-off-white">
-                        {userData.username}
+                        {displayUser.username}
                       </h1>
-                      {userData.verified && (
+                      {displayUser.verified && (
                         <div className="w-6 h-6 bg-primary rounded-full flex items-center justify-center">
                           <svg className="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
@@ -231,7 +278,7 @@ export const UserProfile: React.FC<UserProfileProps> = ({
                       </div>
                       <div className="flex items-center gap-1">
                         <Calendar size={16} />
-                        Joined {userData.joinDate}
+                        Joined {displayUser.joinDate}
                       </div>
                     </>
                   )}
@@ -240,10 +287,10 @@ export const UserProfile: React.FC<UserProfileProps> = ({
                 {/* Stats Strip (Bento) */}
                 <div className="grid grid-cols-4 gap-4">
                   {[
-                    { label: 'Posts', value: userData.stats.posts.toLocaleString() },
-                    { label: 'Karma', value: userData.stats.karma.toLocaleString() },
-                    { label: 'Followers', value: userData.stats.followers.toLocaleString() },
-                    { label: 'Following', value: userData.stats.following.toLocaleString() }
+                    { label: 'Posts', value: displayUser.stats.posts.toLocaleString() },
+                    { label: 'Karma', value: displayUser.stats.karma.toLocaleString() },
+                    { label: 'Followers', value: displayUser.stats.followers.toLocaleString() },
+                    { label: 'Following', value: displayUser.stats.following.toLocaleString() }
                   ].map((stat) => (
                     <div
                       key={stat.label}

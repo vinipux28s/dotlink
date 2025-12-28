@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { GlassCard } from './GlassCard';
+import { api } from '../services/api';
 import { 
   Home, 
   TrendingUp, 
@@ -57,58 +58,70 @@ export const Dashboard: React.FC<{
   const [activeTab, setActiveTab] = useState<'home' | 'trending'>('home');
   const [expandedPost, setExpandedPost] = useState<string | null>(null);
   const [hoveredComment, setHoveredComment] = useState<string | null>(null);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [trendingTopics, setTrendingTopics] = useState<{ tag: string; posts: string; trend: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const mockPosts: Post[] = [
-    {
-      id: '1',
-      author: {
-        username: 'tech_visionary',
-        avatar: '👨‍💻',
-        verified: true
-      },
-      content: 'Just deployed our new AI-powered recommendation engine on DotLink! The results are mind-blowing. Engagement up 300% in beta testing. 🚀',
-      media: [
-        { type: 'image', url: 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=800' }
-      ],
-      likes: 1247,
-      comments: 89,
-      shares: 234,
-      timestamp: '2h ago',
-      community: 'tech'
+  const mapPost = (p: any): Post => ({
+    id: p.id,
+    author: {
+      username: p.owner.username,
+      avatar: p.owner.profilePictureKey || '👨‍💻',
+      verified: p.owner.isVerified
     },
-    {
-      id: '2',
-      author: {
-        username: 'creative_mind',
-        avatar: '🎨',
-        verified: false
-      },
-      content: 'The future of design is here. Cyber-minimalism meets functionality in the most beautiful way. What do you think about this new trend?',
-      likes: 892,
-      comments: 67,
-      shares: 145,
-      timestamp: '4h ago',
-      community: 'design'
-    },
-    {
-      id: '3',
-      author: {
-        username: 'data_scientist',
-        avatar: '📊',
-        verified: true
-      },
-      content: 'Analyzed 10M+ social interactions. Here\'s what I found about engagement patterns in 2025. Thread 🧵',
-      media: [
-        { type: 'image', url: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800' }
-      ],
-      likes: 2156,
-      comments: 134,
-      shares: 567,
-      timestamp: '6h ago',
-      community: 'data'
+    content: p.content,
+    media: p.mediaItems ? JSON.parse(p.mediaItems) : [],
+    likes: 0,
+    comments: 0,
+    shares: p.sharesCount,
+    timestamp: new Date(p.createdAt).toLocaleDateString(),
+    community: p.community || 'general',
+    replies: [] // Initialize empty replies
+  });
+
+  const handleSearch = async (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      try {
+        setLoading(true);
+        const results = await api.posts.search(searchQuery);
+        setPosts(results.map(mapPost));
+      } catch (error) {
+        console.error('Search failed', error);
+      } finally {
+        setLoading(false);
+      }
     }
-  ];
+  };
 
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const [postsData, trendingData] = await Promise.all([
+          activeTab === 'home' ? api.posts.getAll() : api.posts.getTrending(),
+          api.posts.getTrendingTags() 
+        ]);
+
+        setPosts(postsData.map(mapPost));
+        
+        setTrendingTopics(trendingData.map((t: any) => ({ 
+            tag: t.tag, 
+            posts: t.postCount + ' posts', 
+            trend: '🔥' 
+        })));
+        
+      } catch (error) {
+        console.error('Failed to fetch data', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [activeTab]);
+
+  // Mock data removed in favor of API
   const mockComments: Record<string, Comment[]> = {
     '1': [
       {
@@ -142,12 +155,12 @@ export const Dashboard: React.FC<{
     ]
   };
 
-  const trendingTopics = [
-    { tag: 'CyberMinimalism', posts: '12.4K', trend: '+145%' },
-    { tag: 'AIRevolution', posts: '8.9K', trend: '+89%' },
-    { tag: 'Web3Social', posts: '6.2K', trend: '+67%' },
-    { tag: 'DesignSystems', posts: '4.1K', trend: '+34%' }
-  ];
+  // const trendingTopics = [
+  //   { tag: 'CyberMinimalism', posts: '12.4K', trend: '+145%' },
+  //   { tag: 'AIRevolution', posts: '8.9K', trend: '+89%' },
+  //   { tag: 'Web3Social', posts: '6.2K', trend: '+67%' },
+  //   { tag: 'DesignSystems', posts: '4.1K', trend: '+34%' }
+  // ];
 
   const leaderboard = [
     { rank: 1, user: 'tech_visionary', karma: 45678, badge: '🏆' },
@@ -344,6 +357,9 @@ export const Dashboard: React.FC<{
               <input
                 type="text"
                 placeholder="Search DotLink..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={handleSearch}
                 className="w-full pl-12 pr-4 py-3 bg-white/5 backdrop-blur-md border border-white/10 rounded-xl text-off-white placeholder:text-white/40 focus:outline-none focus:border-primary/50 transition-all"
               />
             </div>
@@ -351,7 +367,11 @@ export const Dashboard: React.FC<{
 
           {/* Feed */}
           <div>
-            {mockPosts.map(renderPost)}
+            {loading ? (
+              <div className="text-center text-off-white/60 py-8">Loading posts...</div>
+            ) : (
+              posts.map(renderPost)
+            )}
           </div>
 
           {/* Load More */}
