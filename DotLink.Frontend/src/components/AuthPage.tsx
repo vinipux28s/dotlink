@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { GlassInput } from './GlassInput';
 import { GlassButton } from './GlassButton';
 import { Eye, EyeOff, Fingerprint, Mail, Lock, ArrowLeft } from 'lucide-react';
+import { api } from '../services/api';
 
 type AuthView = 'login' | 'register' | 'recover-identify' | 'recover-verify' | 'recover-reset';
 
@@ -49,15 +50,38 @@ export const AuthPage: React.FC<{ onComplete: () => void }> = ({ onComplete }) =
     }
   };
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     if (formData.email && formData.password) {
-      onComplete();
+      try {
+        const response = await api.auth.login({ email: formData.email, password: formData.password });
+        localStorage.setItem('token', response.token);
+        localStorage.setItem('user', JSON.stringify(response.user)); // Assuming response has user info
+        onComplete();
+      } catch (error: any) {
+        setErrors({ ...errors, form: error.message });
+      }
     }
   };
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     if (formData.email && formData.password && formData.username) {
-      onComplete();
+      try {
+        const response = await api.auth.register({ 
+          email: formData.email, 
+          password: formData.password,
+          username: formData.username,
+          firstName: formData.username, // Using username as first name for now
+          lastName: '' 
+        });
+        // Auto login after register or ask to login
+        // For now, let's just switch to login view or auto login
+        // Assuming register returns token too? Or just success.
+        // If just success:
+        setView('login');
+        setSuccess({ ...success, form: 'Registration successful! Please login.' });
+      } catch (error: any) {
+        setErrors({ ...errors, form: error.message });
+      }
     }
   };
 
@@ -95,6 +119,8 @@ export const AuthPage: React.FC<{ onComplete: () => void }> = ({ onComplete }) =
       <div>
         <h2 className="text-4xl font-extrabold text-off-white mb-2">Welcome Back</h2>
         <p className="text-off-white/60">Sign in to continue to DotLink</p>
+        {errors.form && <p className="text-red-500 mt-2">{errors.form}</p>}
+        {success.form && <p className="text-green-500 mt-2">{success.form}</p>}
       </div>
 
       <GlassInput
@@ -185,6 +211,8 @@ export const AuthPage: React.FC<{ onComplete: () => void }> = ({ onComplete }) =
       <div>
         <h2 className="text-4xl font-extrabold text-off-white mb-2">Create Account</h2>
         <p className="text-off-white/60">Join DotLink today</p>
+        {errors.form && <p className="text-red-500 mt-2">{errors.form}</p>}
+        {success.form && <p className="text-green-500 mt-2">{success.form}</p>}
       </div>
 
       <GlassInput
