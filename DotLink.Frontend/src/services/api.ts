@@ -73,6 +73,7 @@ export const api = {
   users: {
     getProfile: (id: string) => api.request(`/user/${id}`),
     getStats: (id: string) => api.request(`/user/${id}/stats`),
+    getPosts: (id: string, page = 1, pageSize = 10) => api.request(`/user/${id}/posts?pageNumber=${page}&pageSize=${pageSize}`),
     search: (query: string) => api.request(`/search/users?q=${encodeURIComponent(query)}`),
     follow: (userId: string) => api.request(`/user/${userId}/follow`, { method: 'POST' }),
     unfollow: (userId: string) => api.request(`/user/${userId}/unfollow`, { method: 'POST' }),
@@ -109,9 +110,9 @@ export const api = {
 
   comments: {
     create: (postId: string, content: string, parentCommentId?: string) => 
-      api.request('/comment', { 
+      api.request(`/post/${postId}/comment`, { 
         method: 'POST', 
-        body: JSON.stringify({ postId, content, parentCommentId }) 
+        body: JSON.stringify({ content, parentCommentId }) 
       }),
     update: (commentId: string, content: string) => 
       api.request(`/comment/${commentId}`, { method: 'PUT', body: JSON.stringify({ content }) }),
@@ -137,5 +138,10 @@ export const api = {
     all: (query: string) => api.request(`/search?searchTerm=${encodeURIComponent(query)}`),
     posts: (query: string) => api.request(`/search/posts?q=${encodeURIComponent(query)}`),
     users: (query: string) => api.request(`/search/users?q=${encodeURIComponent(query)}`),
+  },
+
+  ai: {
+    analyze: (title: string, content: string) => 
+      api.request('/ai/analyze', { method: 'POST', body: JSON.stringify({ title, content }) }),
   },
 };
