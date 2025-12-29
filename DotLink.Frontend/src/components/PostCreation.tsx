@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { GlassCard } from './GlassCard';
 import { GlassButton } from './GlassButton';
 import { api } from '../services/api';
@@ -22,17 +22,69 @@ interface MediaItem {
   preview?: string;
 }
 
+interface Community {
+  id: string;
+  name: string;
+  displayName: string;
+}
+
 export const PostCreation: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [content, setContent] = useState('');
   const [title, setTitle] = useState('');
   const [community, setCommunity] = useState('');
+  const [communities, setCommunities] = useState<Community[]>([]);
+  const [loadingCommunities, setLoadingCommunities] = useState(true);
   const [media, setMedia] = useState<MediaItem[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
   const [showScheduler, setShowScheduler] = useState(false);
   const [scheduledDate, setScheduledDate] = useState('');
   const [showAiPanel, setShowAiPanel] = useState(true);
+  const [posting, setPosting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Fetch communities
+  useEffect(() => {
+    const fetchCommunities = async () => {
+      try {
+        setLoadingCommunities(true);
+        // Try to get user's communities first, fallback to trending
+        let comms: Community[] = [];
+        try {
+          comms = await api.communities.getMy();
+        } catch {
+          // User might not be in any communities
+        }
+        
+        // Also get trending communities
+        try {
+          const trending = await api.communities.getTrending(10);
+          // Merge and deduplicate
+          const allComms = [...comms];
+          trending.forEach((t: Community) => {
+            if (!allComms.find(c => c.id === t.id)) {
+              allComms.push(t);
+            }
+          });
+          setCommunities(allComms);
+        } catch {
+          setCommunities(comms);
+        }
+      } catch (error) {
+        console.error('Failed to fetch communities:', error);
+        // Fallback to default communities
+        setCommunities([
+          { id: 'tech', name: 'tech', displayName: 'Technology' },
+          { id: 'design', name: 'design', displayName: 'Design' },
+          { id: 'data', name: 'data', displayName: 'Data Science' },
+          { id: 'ai', name: 'ai', displayName: 'AI & ML' }
+        ]);
+      } finally {
+        setLoadingCommunities(false);
+      }
+    };
+    fetchCommunities();
+  }, []);
 
   const aiSuggestions = {
     trendingTags: ['CyberMinimalism', 'TechInnovation', 'DesignThinking', 'AITools'],
@@ -78,7 +130,9 @@ export const PostCreation: React.FC<{ onClose: () => void }> = ({ onClose }) => 
   };
 
   const handlePost = async () => {
+    if (posting) return;
     try {
+      setPosting(true);
       await api.posts.create({
         title: title || 'Untitled', // Backend requires title
         content,
@@ -90,6 +144,8 @@ export const PostCreation: React.FC<{ onClose: () => void }> = ({ onClose }) => 
       onClose();
     } catch (error) {
       console.error('Create post failed', error);
+    } finally {
+      setPosting(false);
     }
   };
 
@@ -118,12 +174,14 @@ export const PostCreation: React.FC<{ onClose: () => void }> = ({ onClose }) => 
                   value={community}
                   onChange={(e) => setCommunity(e.target.value)}
                   className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-off-white focus:outline-none focus:border-primary/50 transition-all"
+                  disabled={loadingCommunities}
                 >
-                  <option value="">Select a community</option>
-                  <option value="tech">r/tech</option>
-                  <option value="design">r/design</option>
-                  <option value="data">r/data</option>
-                  <option value="ai">r/ai</option>
+                  <option value="">{loadingCommunities ? 'Loading communities...' : 'Select a community'}</option>
+                  {communities.map(comm => (
+                    <option key={comm.id} value={comm.name}>
+                      r/{comm.name} - {comm.displayName}
+                    </option>
+                  ))}
                 </select>
               </GlassCard>
 
