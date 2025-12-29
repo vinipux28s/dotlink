@@ -44,12 +44,39 @@ export const UserProfile: React.FC<UserProfileProps> = ({
   const [website, setWebsite] = useState('');
   const [user, setUser] = useState<any>(null);
   const [stats, setStats] = useState<any[]>([]);
+  const [userPosts, setUserPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [isFollowing, setIsFollowing] = useState(false);
   const [followLoading, setFollowLoading] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [showFollowModal, setShowFollowModal] = useState<'followers' | 'following' | null>(null);
+  const [followList, setFollowList] = useState<any[]>([]);
+  const [loadingFollowList, setLoadingFollowList] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Fetch followers or following list
+  const fetchFollowList = async (type: 'followers' | 'following') => {
+    if (!user?.id) return;
+    
+    try {
+      setLoadingFollowList(true);
+      const data = type === 'followers' 
+        ? await api.users.getFollowers(user.id)
+        : await api.users.getFollowings(user.id);
+      setFollowList(data || []);
+    } catch (error) {
+      console.error(`Failed to fetch ${type}:`, error);
+      setFollowList([]);
+    } finally {
+      setLoadingFollowList(false);
+    }
+  };
+
+  const handleShowFollowModal = (type: 'followers' | 'following') => {
+    setShowFollowModal(type);
+    fetchFollowList(type);
+  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -74,6 +101,21 @@ export const UserProfile: React.FC<UserProfileProps> = ({
         if (userData && userData.id) {
           const statsData = await api.users.getStats(userData.id);
           setStats(statsData);
+          
+          // Fetch user's posts
+          try {
+            const postsData = await api.users.getPosts(userData.id);
+            const posts = (postsData.items || postsData || []).slice(0, 5).map((p: any) => ({
+              id: p.id,
+              title: p.title || p.content?.substring(0, 50) + '...',
+              votes: p.upvotes - p.downvotes,
+              comments: p.commentCount || 0,
+              community: p.community?.name || 'general'
+            }));
+            setUserPosts(posts);
+          } catch (err) {
+            console.error('Failed to fetch user posts:', err);
+          }
         }
         
         if (userData) {
@@ -163,51 +205,23 @@ export const UserProfile: React.FC<UserProfileProps> = ({
     coverImage: 'https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?w=1200',
     joinDate: 'January 2024',
     stats: {
-      posts: 342,
-      karma: 45678,
-      followers: 12543,
-      following: 892
+      posts: 0,
+      karma: 0,
+      followers: 0,
+      following: 0
     }
   };
 
-  const skillsTags = user?.skills ? JSON.parse(user.skills) : ['React', 'TypeScript', 'Node.js', 'AI/ML', 'UI/UX', 'Blockchain'];
+  const skillsTags = user?.skills ? (typeof user.skills === 'string' ? JSON.parse(user.skills) : user.skills) : [];
 
-  const topPosts = [
-    {
-      id: 1,
-      title: 'Building the next generation of social platforms',
-      votes: 2456,
-      comments: 189,
-      community: 'tech'
-    },
-    {
-      id: 2,
-      title: 'Why cyber-minimalism is the future of design',
-      votes: 1892,
-      comments: 134,
-      community: 'design'
-    },
-    {
-      id: 3,
-      title: 'AI-powered recommendations: A deep dive',
-      votes: 1567,
-      comments: 98,
-      community: 'ai'
-    }
-  ];
+  // Use dynamic posts from API, or empty array if none
+  const topPosts = userPosts.length > 0 ? userPosts : [];
 
   const activityData = stats.length > 0 ? stats.map(s => ({
     month: s.month,
     posts: s.posts,
     karma: s.karma
-  })) : [
-    { month: 'Jan', posts: 24, karma: 3200 },
-    { month: 'Feb', posts: 31, karma: 4100 },
-    { month: 'Mar', posts: 28, karma: 3800 },
-    { month: 'Apr', posts: 35, karma: 5200 },
-    { month: 'May', posts: 42, karma: 6800 },
-    { month: 'Jun', posts: 38, karma: 7200 }
-  ];
+  })) : [];
 
   const privacySettings = [
     { label: 'Profile Visibility', value: 'Public', icon: Eye },
@@ -413,14 +427,15 @@ export const UserProfile: React.FC<UserProfileProps> = ({
                 {/* Stats Strip (Bento) */}
                 <div className="grid grid-cols-4 gap-4">
                   {[
-                    { label: 'Posts', value: displayUser.stats.posts.toLocaleString() },
-                    { label: 'Karma', value: displayUser.stats.karma.toLocaleString() },
-                    { label: 'Followers', value: displayUser.stats.followers.toLocaleString() },
-                    { label: 'Following', value: displayUser.stats.following.toLocaleString() }
+                    { label: 'Posts', value: displayUser.stats.posts.toLocaleString(), onClick: undefined },
+                    { label: 'Karma', value: displayUser.stats.karma.toLocaleString(), onClick: undefined },
+                    { label: 'Followers', value: displayUser.stats.followers.toLocaleString(), onClick: () => handleShowFollowModal('followers') },
+                    { label: 'Following', value: displayUser.stats.following.toLocaleString(), onClick: () => handleShowFollowModal('following') }
                   ].map((stat) => (
                     <div
                       key={stat.label}
-                      className="p-4 bg-white/5 rounded-lg border border-white/10 hover:bg-white/10 transition-all cursor-pointer"
+                      className={`p-4 bg-white/5 rounded-lg border border-white/10 hover:bg-white/10 transition-all ${stat.onClick ? 'cursor-pointer' : ''}`}
+                      onClick={stat.onClick}
                     >
                       <div className="text-2xl font-extrabold text-off-white">{stat.value}</div>
                       <div className="text-sm text-off-white/60">{stat.label}</div>
@@ -531,14 +546,14 @@ export const UserProfile: React.FC<UserProfileProps> = ({
                   </div>
                   <div className="grid grid-cols-2 gap-4 mt-4">
                     <div className="p-3 bg-primary/10 rounded-lg border border-primary/30">
-                      <div className="text-sm text-off-white/60">Total Engagement</div>
-                      <div className="text-2xl font-bold text-primary">+234%</div>
-                      <div className="text-xs text-success mt-1">vs last month</div>
+                      <div className="text-sm text-off-white/60">Total Posts</div>
+                      <div className="text-2xl font-bold text-primary">{displayUser.stats.posts}</div>
+                      <div className="text-xs text-off-white/40 mt-1">All time</div>
                     </div>
                     <div className="p-3 bg-success/10 rounded-lg border border-success/30">
-                      <div className="text-sm text-off-white/60">Avg. Response Time</div>
-                      <div className="text-2xl font-bold text-success">12m</div>
-                      <div className="text-xs text-success mt-1">-5m improvement</div>
+                      <div className="text-sm text-off-white/60">Total Karma</div>
+                      <div className="text-2xl font-bold text-success">{displayUser.stats.karma.toLocaleString()}</div>
+                      <div className="text-xs text-off-white/40 mt-1">Reputation score</div>
                     </div>
                   </div>
                 </GlassCard>
@@ -661,6 +676,63 @@ export const UserProfile: React.FC<UserProfileProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Followers/Following Modal */}
+      {showFollowModal && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <GlassCard className="w-full max-w-md max-h-[80vh] flex flex-col">
+            <div className="flex items-center justify-between mb-4 pb-4 border-b border-white/10">
+              <h2 className="text-xl font-bold text-off-white capitalize">{showFollowModal}</h2>
+              <button 
+                onClick={() => setShowFollowModal(null)}
+                className="p-2 text-off-white/60 hover:text-off-white hover:bg-white/5 rounded-lg transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto space-y-2">
+              {loadingFollowList ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                </div>
+              ) : followList.length === 0 ? (
+                <div className="text-center py-8 text-off-white/60">
+                  No {showFollowModal} yet
+                </div>
+              ) : (
+                followList.map((item) => (
+                  <div 
+                    key={item.id || item.followerId || item.followeeId} 
+                    className="flex items-center gap-3 p-3 bg-white/5 rounded-lg hover:bg-white/10 transition-colors cursor-pointer"
+                    onClick={() => {
+                      setShowFollowModal(null);
+                      // Navigate to user profile if we have a navigate function or use window
+                      const targetUserId = showFollowModal === 'followers' ? item.followerId : item.followeeId;
+                      const targetUsername = item.follower?.username || item.followee?.username || item.username;
+                      if (targetUsername) {
+                        window.location.href = `/profile/${targetUsername}`;
+                      }
+                    }}
+                  >
+                    <div className="w-10 h-10 bg-primary/20 rounded-full flex items-center justify-center text-lg">
+                      {(item.follower?.profilePictureKey || item.followee?.profilePictureKey || '👤').charAt(0).toUpperCase()}
+                    </div>
+                    <div className="flex-1">
+                      <div className="font-medium text-off-white">
+                        {item.follower?.username || item.followee?.username || 'Unknown'}
+                      </div>
+                      <div className="text-sm text-off-white/60">
+                        {item.follower?.bio || item.followee?.bio || 'No bio'}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </GlassCard>
+        </div>
+      )}
     </div>
   );
 };
