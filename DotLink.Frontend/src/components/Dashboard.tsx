@@ -22,7 +22,8 @@ import {
   Zap,
   ThumbsUp,
   ThumbsDown,
-  Send
+  Send,
+  Loader2
 } from 'lucide-react';
 import { GlassButton } from './GlassButton';
 
@@ -60,23 +61,29 @@ export const Dashboard: React.FC<{
   onCreatePost: () => void;
   onViewProfile: () => void;
   onViewSettings?: () => void;
-}> = ({ onCreatePost, onViewProfile, onViewSettings }) => {
+  onViewMessages?: () => void;
+  onViewNotifications?: () => void;
+}> = ({ onCreatePost, onViewProfile, onViewSettings, onViewMessages, onViewNotifications }) => {
   const [activeTab, setActiveTab] = useState<'home' | 'trending'>('home');
   const [expandedPost, setExpandedPost] = useState<string | null>(null);
   const [hoveredComment, setHoveredComment] = useState<string | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [trendingTopics, setTrendingTopics] = useState<{ tag: string; posts: string; trend: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [liveActivities, setLiveActivities] = useState<{ user: string; action: string; time: string }[]>([
-    { user: 'user123', action: 'posted in tech', time: 'just now' },
-    { user: 'designer99', action: 'liked a post', time: '1m ago' },
-    { user: 'dev_master', action: 'commented on design', time: '2m ago' }
-  ]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [hasMorePosts, setHasMorePosts] = useState(true);
+  const [liveActivities, setLiveActivities] = useState<{ user: string; action: string; time: string }[]>([]);
   const [votedPosts, setVotedPosts] = useState<Record<string, 'up' | 'down' | null>>({});
   const [savedPosts, setSavedPosts] = useState<Set<string>>(new Set());
   const [commentText, setCommentText] = useState<Record<string, string>>({});
   const [submittingComment, setSubmittingComment] = useState(false);
+  const [postComments, setPostComments] = useState<Record<string, Comment[]>>({});
+  const [loadingComments, setLoadingComments] = useState<Record<string, boolean>>({});
+  const [leaderboard, setLeaderboard] = useState<{ rank: number; user: string; karma: number; badge: string }[]>([]);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [unreadMessages, setUnreadMessages] = useState(0);
 
   // Format time ago helper
   const formatTimeAgo = (date: Date): string => {
@@ -88,6 +95,52 @@ export const Dashboard: React.FC<{
     if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
     return `${Math.floor(diff / 86400)}d ago`;
   };
+
+  // Fetch comments for a post
+  const fetchComments = async (postId: string) => {
+    if (loadingComments[postId]) return;
+    
+    try {
+      setLoadingComments(prev => ({ ...prev, [postId]: true }));
+      const data = await api.posts.getComments(postId);
+      const comments = (data.items || data || []).map((c: any) => ({
+        id: c.id,
+        author: c.owner?.username || 'Unknown',
+        avatar: c.owner?.profilePictureKey || '👤',
+        content: c.content,
+        likes: 0,
+        timestamp: formatTimeAgo(new Date(c.createdAt)),
+        replies: []
+      }));
+      setPostComments(prev => ({ ...prev, [postId]: comments }));
+    } catch (error) {
+      console.error('Failed to fetch comments:', error);
+    } finally {
+      setLoadingComments(prev => ({ ...prev, [postId]: false }));
+    }
+  };
+
+  // Fetch unread counts
+  useEffect(() => {
+    const fetchUnreadCounts = async () => {
+      try {
+        const msgCount = await api.chat.getUnreadCount();
+        setUnreadMessages(msgCount?.count || 0);
+      } catch {
+        // Ignore errors
+      }
+      
+      // Check notifications from localStorage
+      const storedNotifs = localStorage.getItem('notifications');
+      if (storedNotifs) {
+        try {
+          const notifs = JSON.parse(storedNotifs);
+          setUnreadNotifications(notifs.filter((n: any) => !n.read).length);
+        } catch { }
+      }
+    };
+    fetchUnreadCounts();
+  }, []);
 
   // SignalR connection for live activities
   useEffect(() => {
@@ -161,29 +214,47 @@ export const Dashboard: React.FC<{
     const fetchData = async () => {
       try {
         setLoading(true);
+        setCurrentPage(1);
         
         // Try personalized feed first (requires auth), fallback to public feed
         let postsData;
         try {
           postsData = activeTab === 'home' 
-            ? await api.posts.getFeed() 
+            ? await api.posts.getFeed(1, 10) 
             : await api.posts.getTrending();
         } catch {
           // Fallback to public recent posts if not authenticated
           postsData = activeTab === 'home'
-            ? await api.posts.getAll()
+            ? await api.posts.getAll(1, 10)
             : await api.posts.getTrending();
         }
         
         const trendingData = await api.posts.getTrendingTags();
-
-        setPosts(postsData.map(mapPost));
+        
+        const mappedPosts = Array.isArray(postsData) ? postsData.map(mapPost) : (postsData.items || []).map(mapPost);
+        setPosts(mappedPosts);
+        setHasMorePosts(mappedPosts.length >= 10);
         
         setTrendingTopics(trendingData.map((t: any) => ({ 
             tag: t.tag, 
             posts: t.postCount + ' posts', 
             trend: '🔥' 
         })));
+
+        // Fetch leaderboard (top users by karma) - search for popular users
+        try {
+          const topUsers = await api.users.search('');
+          if (Array.isArray(topUsers) && topUsers.length > 0) {
+            setLeaderboard(topUsers.slice(0, 3).map((u: any, i: number) => ({
+              rank: i + 1,
+              user: u.username,
+              karma: u.karma || 0,
+              badge: i === 0 ? '🏆' : i === 1 ? '🥈' : '🥉'
+            })));
+          }
+        } catch {
+          // Keep default empty leaderboard
+        }
         
       } catch (error) {
         console.error('Failed to fetch data', error);
@@ -194,6 +265,39 @@ export const Dashboard: React.FC<{
 
     fetchData();
   }, [activeTab]);
+
+  // Load more posts
+  const loadMorePosts = async () => {
+    if (loadingMore || !hasMorePosts) return;
+    
+    try {
+      setLoadingMore(true);
+      const nextPage = currentPage + 1;
+      
+      let postsData;
+      try {
+        postsData = activeTab === 'home' 
+          ? await api.posts.getFeed(nextPage, 10) 
+          : await api.posts.getAll(nextPage, 10);
+      } catch {
+        postsData = await api.posts.getAll(nextPage, 10);
+      }
+      
+      const newPosts = Array.isArray(postsData) ? postsData.map(mapPost) : (postsData.items || []).map(mapPost);
+      
+      if (newPosts.length === 0) {
+        setHasMorePosts(false);
+      } else {
+        setPosts(prev => [...prev, ...newPosts]);
+        setCurrentPage(nextPage);
+        setHasMorePosts(newPosts.length >= 10);
+      }
+    } catch (error) {
+      console.error('Failed to load more posts', error);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   // Handle post voting
   const handleVote = async (postId: string, isUpvote: boolean) => {
@@ -254,6 +358,9 @@ export const Dashboard: React.FC<{
       setPosts(prev => prev.map(post => 
         post.id === postId ? { ...post, comments: post.comments + 1 } : post
       ));
+      
+      // Refresh comments for this post
+      await fetchComments(postId);
     } catch (error) {
       console.error('Comment failed', error);
     } finally {
@@ -261,52 +368,16 @@ export const Dashboard: React.FC<{
     }
   };
 
-  // Mock data removed in favor of API
-  const mockComments: Record<string, Comment[]> = {
-    '1': [
-      {
-        id: 'c1',
-        author: 'ai_enthusiast',
-        avatar: '🤖',
-        content: 'This is incredible! Can you share more details about the architecture?',
-        likes: 45,
-        timestamp: '1h ago',
-        replies: [
-          {
-            id: 'c1-r1',
-            author: 'tech_visionary',
-            avatar: '👨‍💻',
-            content: 'Sure! We used a hybrid approach combining collaborative filtering with deep learning. Will post a full breakdown soon.',
-            likes: 23,
-            timestamp: '45m ago',
-            replies: []
-          }
-        ]
-      },
-      {
-        id: 'c2',
-        author: 'startup_founder',
-        avatar: '💼',
-        content: 'Would love to integrate this into our platform. Are you planning to open-source?',
-        likes: 32,
-        timestamp: '30m ago',
-        replies: []
-      }
-    ]
+  // Handle expanding post to show comments
+  const handleExpandPost = async (postId: string) => {
+    const newExpanded = expandedPost === postId ? null : postId;
+    setExpandedPost(newExpanded);
+    
+    // Fetch comments when expanding
+    if (newExpanded && !postComments[postId]) {
+      await fetchComments(postId);
+    }
   };
-
-  // const trendingTopics = [
-  //   { tag: 'CyberMinimalism', posts: '12.4K', trend: '+145%' },
-  //   { tag: 'AIRevolution', posts: '8.9K', trend: '+89%' },
-  //   { tag: 'Web3Social', posts: '6.2K', trend: '+67%' },
-  //   { tag: 'DesignSystems', posts: '4.1K', trend: '+34%' }
-  // ];
-
-  const leaderboard = [
-    { rank: 1, user: 'tech_visionary', karma: 45678, badge: '🏆' },
-    { rank: 2, user: 'creative_mind', karma: 38942, badge: '🥈' },
-    { rank: 3, user: 'data_scientist', karma: 32156, badge: '🥉' }
-  ];
 
   const renderComment = (comment: Comment, depth: number = 0) => (
     <div
@@ -417,7 +488,7 @@ export const Dashboard: React.FC<{
           <ThumbsDown size={18} className={votedPosts[post.id] === 'down' ? 'fill-error' : 'group-hover:fill-error/50'} />
         </button>
         <button 
-          onClick={() => setExpandedPost(expandedPost === post.id ? null : post.id)}
+          onClick={() => handleExpandPost(post.id)}
           className="flex items-center gap-2 text-off-white/60 hover:text-success transition-colors"
         >
           <MessageCircle size={18} />
@@ -461,9 +532,17 @@ export const Dashboard: React.FC<{
             </button>
           </div>
           
-          {mockComments[post.id]?.map(comment => renderComment(comment))}
-        </div>
-      )}
+          {/* Comments List */}
+          {loadingComments[post.id] ? (
+            <div className="flex items-center justify-center py-4 text-off-white/60">
+              <Loader2 className="animate-spin mr-2" size={18} />
+              Loading comments...
+            </div>
+          ) : postComments[post.id]?.length > 0 ? (
+            postComments[post.id].map(comment => renderComment(comment))
+          ) : (
+            <p className="text-off-white/40 text-center py-4">No comments yet. Be the first to comment!</p>
+          )}
         </div>
       )}
     </GlassCard>
@@ -498,16 +577,28 @@ export const Dashboard: React.FC<{
               <TrendingUp size={24} />
             </button>
             <button
-              className="w-full h-16 rounded-xl bg-white/5 text-off-white/60 hover:bg-white/10 flex items-center justify-center transition-all duration-300"
+              onClick={onViewNotifications}
+              className="w-full h-16 rounded-xl bg-white/5 text-off-white/60 hover:bg-white/10 flex items-center justify-center transition-all duration-300 relative"
               title="Notifications"
             >
               <Bell size={24} />
+              {unreadNotifications > 0 && (
+                <span className="absolute top-2 right-2 w-5 h-5 bg-error rounded-full text-xs flex items-center justify-center text-white">
+                  {unreadNotifications > 9 ? '9+' : unreadNotifications}
+                </span>
+              )}
             </button>
             <button
-              className="w-full h-16 rounded-xl bg-white/5 text-off-white/60 hover:bg-white/10 flex items-center justify-center transition-all duration-300"
+              onClick={onViewMessages}
+              className="w-full h-16 rounded-xl bg-white/5 text-off-white/60 hover:bg-white/10 flex items-center justify-center transition-all duration-300 relative"
               title="Messages"
             >
               <MessageSquare size={24} />
+              {unreadMessages > 0 && (
+                <span className="absolute top-2 right-2 w-5 h-5 bg-primary rounded-full text-xs flex items-center justify-center text-white">
+                  {unreadMessages > 9 ? '9+' : unreadMessages}
+                </span>
+              )}
             </button>
             <button
               onClick={onViewProfile}
@@ -554,17 +645,37 @@ export const Dashboard: React.FC<{
           <div>
             {loading ? (
               <div className="text-center text-off-white/60 py-8">Loading posts...</div>
+            ) : posts.length === 0 ? (
+              <div className="text-center text-off-white/60 py-8">
+                <p className="text-4xl mb-2">📭</p>
+                <p>No posts yet. Be the first to post!</p>
+              </div>
             ) : (
               posts.map(renderPost)
             )}
           </div>
 
           {/* Load More */}
-          <div className="text-center py-8">
-            <GlassButton variant="secondary">
-              Load More Posts
-            </GlassButton>
-          </div>
+          {!loading && posts.length > 0 && (
+            <div className="text-center py-8">
+              <GlassButton 
+                variant="secondary" 
+                onClick={loadMorePosts}
+                disabled={loadingMore || !hasMorePosts}
+              >
+                {loadingMore ? (
+                  <>
+                    <Loader2 className="animate-spin mr-2 inline" size={18} />
+                    Loading...
+                  </>
+                ) : hasMorePosts ? (
+                  'Load More Posts'
+                ) : (
+                  'No more posts'
+                )}
+              </GlassButton>
+            </div>
+          )}
         </div>
 
         {/* Right Sidebar - Contextual Widgets */}
@@ -675,9 +786,17 @@ export const Dashboard: React.FC<{
           >
             <PlusCircle size={28} className="text-white" />
           </button>
-          <button className="flex flex-col items-center gap-1 text-off-white/60">
+          <button 
+            onClick={onViewNotifications}
+            className="flex flex-col items-center gap-1 text-off-white/60 relative"
+          >
             <Bell size={24} />
             <span className="text-xs">Alerts</span>
+            {unreadNotifications > 0 && (
+              <span className="absolute -top-1 right-0 w-4 h-4 bg-error rounded-full text-xs flex items-center justify-center text-white">
+                {unreadNotifications > 9 ? '9+' : unreadNotifications}
+              </span>
+            )}
           </button>
           <button
             onClick={onViewProfile}
