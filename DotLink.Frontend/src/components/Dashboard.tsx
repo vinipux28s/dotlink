@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { GlassCard } from './GlassCard';
+import { CommunityCreation } from './CommunityCreation';
 import { api } from '../services/api';
 import { signalRService, LiveActivity } from '../services/signalR';
 import { 
@@ -8,6 +10,7 @@ import {
   Bell, 
   MessageSquare, 
   User, 
+  Users,
   Settings,
   Search,
   PlusCircle,
@@ -64,6 +67,7 @@ export const Dashboard: React.FC<{
   onViewMessages?: () => void;
   onViewNotifications?: () => void;
 }> = ({ onCreatePost, onViewProfile, onViewSettings, onViewMessages, onViewNotifications }) => {
+  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'home' | 'trending'>('home');
   const [expandedPost, setExpandedPost] = useState<string | null>(null);
   const [hoveredComment, setHoveredComment] = useState<string | null>(null);
@@ -84,6 +88,7 @@ export const Dashboard: React.FC<{
   const [leaderboard, setLeaderboard] = useState<{ rank: number; user: string; karma: number; badge: string }[]>([]);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const [showCreateCommunity, setShowCreateCommunity] = useState(false);
 
   // Format time ago helper
   const formatTimeAgo = (date: Date): string => {
@@ -422,10 +427,20 @@ export const Dashboard: React.FC<{
       {/* Post Header */}
       <div className="flex items-start justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className="text-3xl">{post.author.avatar}</div>
+          <div 
+            className="text-3xl cursor-pointer hover:opacity-80 transition-opacity"
+            onClick={() => navigate(`/profile/${post.author.username}`)}
+          >
+            {post.author.avatar}
+          </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-off-white">{post.author.username}</span>
+              <span 
+                className="font-semibold text-off-white cursor-pointer hover:text-primary transition-colors"
+                onClick={() => navigate(`/profile/${post.author.username}`)}
+              >
+                {post.author.username}
+              </span>
               {post.author.verified && (
                 <div className="w-4 h-4 bg-primary rounded-full flex items-center justify-center">
                   <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
@@ -435,7 +450,7 @@ export const Dashboard: React.FC<{
               )}
             </div>
             <div className="flex items-center gap-2 text-sm text-off-white/60">
-              <span>r/{post.community}</span>
+              <span className="cursor-pointer hover:text-primary transition-colors" onClick={() => navigate(`/community/${post.community}`)}>r/{post.community}</span>
               <span>•</span>
               <span>{post.timestamp}</span>
             </div>
@@ -681,6 +696,17 @@ export const Dashboard: React.FC<{
         {/* Right Sidebar - Contextual Widgets */}
         <div className="w-80 flex-shrink-0 space-y-4 hidden xl:block">
           <div className="sticky top-4 space-y-4">
+            {/* Create Community Button */}
+            <GlassCard>
+              <button
+                onClick={() => setShowCreateCommunity(true)}
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 bg-primary/20 hover:bg-primary/30 text-primary font-semibold rounded-lg transition-colors"
+              >
+                <Users size={20} />
+                Create Community
+              </button>
+            </GlassCard>
+
             {/* Trending Topics */}
             <GlassCard>
               <div className="flex items-center justify-between mb-4">
@@ -807,6 +833,14 @@ export const Dashboard: React.FC<{
           </button>
         </div>
       </div>
+
+      {/* Create Community Modal */}
+      {showCreateCommunity && (
+        <CommunityCreation
+          onClose={() => setShowCreateCommunity(false)}
+          onSuccess={(name) => navigate(`/community/${name}`)}
+        />
+      )}
     </div>
   );
 };
