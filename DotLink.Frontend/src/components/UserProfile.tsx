@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { GlassCard } from './GlassCard';
 import { GlassButton } from './GlassButton';
 import { api } from '../services/api';
@@ -10,6 +10,7 @@ import {
   Mail,
   MessageCircle,
   UserPlus,
+  UserMinus,
   Shield,
   TrendingUp,
   Award,
@@ -17,18 +18,24 @@ import {
   Lock,
   Settings,
   BarChart3,
-  Activity
+  Activity,
+  Camera,
+  Loader2
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface UserProfileProps {
   isOwnProfile?: boolean;
   onBack: () => void;
+  onViewMessages?: () => void;
+  userId?: string;
 }
 
 export const UserProfile: React.FC<UserProfileProps> = ({ 
   isOwnProfile = true,
-  onBack 
+  onBack,
+  onViewMessages,
+  userId
 }) => {
   const [viewMode, setViewMode] = useState<'public' | 'private'>(isOwnProfile ? 'private' : 'public');
   const [isEditing, setIsEditing] = useState(false);
@@ -38,23 +45,41 @@ export const UserProfile: React.FC<UserProfileProps> = ({
   const [user, setUser] = useState<any>(null);
   const [stats, setStats] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
         setLoading(true);
-        const userData = await api.auth.me(); // Always fetch own profile for now as we don't have routing yet
+        let userData;
+        
+        if (userId && !isOwnProfile) {
+          userData = await api.users.getProfile(userId);
+          // Check if we're following this user
+          try {
+            const currentUser = await api.auth.me();
+            const followings = await api.users.getFollowings(currentUser.id);
+            setIsFollowing(followings.some((f: any) => f.id === userId));
+          } catch { }
+        } else {
+          userData = await api.auth.me();
+        }
+        
         setUser(userData);
         
         if (userData && userData.id) {
-            const statsData = await api.users.getStats(userData.id);
-            setStats(statsData);
+          const statsData = await api.users.getStats(userData.id);
+          setStats(statsData);
         }
         
         if (userData) {
-            setBio(userData.bio || '');
-            setLocation(userData.location || '');
-            setWebsite(userData.website || '');
+          setBio(userData.bio || '');
+          setLocation(userData.location || '');
+          setWebsite(userData.website || '');
         }
       } catch (error) {
         console.error('Failed to fetch profile', error);
@@ -63,7 +88,60 @@ export const UserProfile: React.FC<UserProfileProps> = ({
       }
     };
     fetchData();
-  }, []);
+  }, [userId, isOwnProfile]);
+
+  const handleFollow = async () => {
+    if (!user || followLoading) return;
+    
+    try {
+      setFollowLoading(true);
+      if (isFollowing) {
+        await api.users.unfollow(user.id);
+        setIsFollowing(false);
+        setUser((prev: any) => ({ ...prev, followersCount: Math.max(0, prev.followersCount - 1) }));
+      } else {
+        await api.users.follow(user.id);
+        setIsFollowing(true);
+        setUser((prev: any) => ({ ...prev, followersCount: prev.followersCount + 1 }));
+      }
+    } catch (error) {
+      console.error('Follow action failed:', error);
+    } finally {
+      setFollowLoading(false);
+    }
+  };
+
+  const handleProfilePictureUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    try {
+      setUploadingPhoto(true);
+      await api.users.uploadProfilePicture(file);
+      // Refresh user data
+      const userData = await api.auth.me();
+      setUser(userData);
+    } catch (error) {
+      console.error('Failed to upload profile picture:', error);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    try {
+      setSavingProfile(true);
+      await api.users.updateProfile({ bio, location, website });
+      setIsEditing(false);
+      // Refresh user data
+      const userData = await api.auth.me();
+      setUser(userData);
+    } catch (error) {
+      console.error('Failed to save profile:', error);
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   // Fallback data if loading or error
   const displayUser = user ? {
@@ -174,13 +252,38 @@ export const UserProfile: React.FC<UserProfileProps> = ({
             <div className="flex flex-col md:flex-row gap-6">
               {/* Avatar */}
               <div className="relative">
-                <div className="w-32 h-32 text-7xl bg-gradient-to-br from-primary/20 to-success/20 rounded-2xl flex items-center justify-center border-4 border-midnight-black">
-                  {displayUser.avatar}
+                <div className="w-32 h-32 text-7xl bg-gradient-to-br from-primary/20 to-success/20 rounded-2xl flex items-center justify-center border-4 border-midnight-black overflow-hidden">
+                  {user?.profilePictureKey ? (
+                    <img 
+                      src={`http://localhost:5024/api/file/${user.profilePictureKey}`} 
+                      alt="Profile" 
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    displayUser.avatar
+                  )}
                 </div>
                 {isOwnProfile && (
-                  <button className="absolute bottom-0 right-0 w-10 h-10 bg-primary rounded-lg flex items-center justify-center hover:bg-primary/90 transition-all">
-                    <Edit3 size={16} />
-                  </button>
+                  <>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleProfilePictureUpload}
+                      className="hidden"
+                    />
+                    <button 
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploadingPhoto}
+                      className="absolute bottom-0 right-0 w-10 h-10 bg-primary rounded-lg flex items-center justify-center hover:bg-primary/90 transition-all disabled:opacity-50"
+                    >
+                      {uploadingPhoto ? (
+                        <Loader2 size={16} className="animate-spin" />
+                      ) : (
+                        <Camera size={16} />
+                      )}
+                    </button>
+                  </>
                 )}
               </div>
 
@@ -216,13 +319,26 @@ export const UserProfile: React.FC<UserProfileProps> = ({
                   {isOwnProfile ? (
                     <div className="flex gap-2">
                       {viewMode === 'private' && (
-                        <GlassButton
-                          variant="secondary"
-                          onClick={() => setIsEditing(!isEditing)}
-                        >
-                          <Edit3 size={16} className="mr-2" />
-                          {isEditing ? 'Save' : 'Edit Profile'}
-                        </GlassButton>
+                        isEditing ? (
+                          <GlassButton
+                            variant="primary"
+                            onClick={handleSaveProfile}
+                            disabled={savingProfile}
+                          >
+                            {savingProfile ? (
+                              <Loader2 size={16} className="mr-2 animate-spin" />
+                            ) : null}
+                            Save Profile
+                          </GlassButton>
+                        ) : (
+                          <GlassButton
+                            variant="secondary"
+                            onClick={() => setIsEditing(true)}
+                          >
+                            <Edit3 size={16} className="mr-2" />
+                            Edit Profile
+                          </GlassButton>
+                        )
                       )}
                       <GlassButton
                         variant="ghost"
@@ -234,11 +350,21 @@ export const UserProfile: React.FC<UserProfileProps> = ({
                     </div>
                   ) : (
                     <div className="flex gap-2">
-                      <GlassButton variant="primary">
-                        <UserPlus size={16} className="mr-2" />
-                        Follow
+                      <GlassButton 
+                        variant={isFollowing ? "secondary" : "primary"}
+                        onClick={handleFollow}
+                        disabled={followLoading}
+                      >
+                        {followLoading ? (
+                          <Loader2 size={16} className="mr-2 animate-spin" />
+                        ) : isFollowing ? (
+                          <UserMinus size={16} className="mr-2" />
+                        ) : (
+                          <UserPlus size={16} className="mr-2" />
+                        )}
+                        {isFollowing ? 'Unfollow' : 'Follow'}
                       </GlassButton>
-                      <GlassButton variant="secondary">
+                      <GlassButton variant="secondary" onClick={onViewMessages}>
                         <MessageCircle size={16} className="mr-2" />
                         Message
                       </GlassButton>
