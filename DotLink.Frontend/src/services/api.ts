@@ -26,14 +26,14 @@ export const api = {
     return response.json();
   },
 
-  async requestFormData(endpoint: string, formData: FormData) {
+  async requestFormData(endpoint: string, formData: FormData, method = 'POST') {
     const token = localStorage.getItem('token');
     const headers = {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     };
 
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      method: 'POST',
+      method,
       headers,
       body: formData,
     });
@@ -49,6 +49,11 @@ export const api = {
     login: (data: any) => api.request('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
     register: (data: any) => api.request('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
     me: () => api.request('/user/me'),
+    forgotPassword: (email: string) => api.request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
+    resetPassword: (token: string, newPassword: string) => api.request('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, newPassword }) }),
+    setup2FA: () => api.request('/auth/2fa/setup', { method: 'POST' }),
+    enable2FA: (code: string) => api.request('/auth/2fa/enable', { method: 'POST', body: JSON.stringify({ code }) }),
+    disable2FA: (code: string) => api.request('/auth/2fa/disable', { method: 'POST', body: JSON.stringify({ code }) }),
   },
 
   posts: {
@@ -57,6 +62,8 @@ export const api = {
     getTrending: () => api.request('/trending/posts'),
     getTrendingTags: () => api.request('/trending/tags'),
     create: (data: any) => api.request('/post', { method: 'POST', body: JSON.stringify(data) }),
+    update: (postId: string, data: any) => api.request(`/post/${postId}`, { method: 'PUT', body: JSON.stringify(data) }),
+    delete: (postId: string) => api.request(`/post/${postId}`, { method: 'DELETE' }),
     search: (query: string) => api.request(`/search/posts?q=${encodeURIComponent(query)}`),
     vote: (postId: string, isUpvote: boolean) => api.request(`/post/vote/${postId}`, { method: 'POST', body: JSON.stringify({ isUpvote }) }),
     getById: (postId: string) => api.request(`/post/${postId}`),
@@ -72,6 +79,14 @@ export const api = {
     getFollowers: (userId: string) => api.request(`/user/${userId}/followers`),
     getFollowings: (userId: string) => api.request(`/user/${userId}/followings`),
     updateProfile: (data: any) => api.request('/user', { method: 'PUT', body: JSON.stringify(data) }),
+    uploadProfilePicture: (file: File) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      return api.requestFormData('/user/profilePicture', formData);
+    },
+    removeProfilePicture: () => api.request('/user/profilePicture', { method: 'DELETE' }),
+    changePassword: (currentPassword: string, newPassword: string) => 
+      api.request('/user/change-password', { method: 'PUT', body: JSON.stringify({ currentPassword, newPassword }) }),
   },
 
   media: {
@@ -94,10 +109,16 @@ export const api = {
 
   comments: {
     create: (postId: string, content: string, parentCommentId?: string) => 
-      api.request(`/post/${postId}/comment`, { 
+      api.request('/comment', { 
         method: 'POST', 
-        body: JSON.stringify({ content, parentCommentId }) 
+        body: JSON.stringify({ postId, content, parentCommentId }) 
       }),
+    update: (commentId: string, content: string) => 
+      api.request(`/comment/${commentId}`, { method: 'PUT', body: JSON.stringify({ content }) }),
+    delete: (commentId: string) => 
+      api.request(`/comment/${commentId}`, { method: 'DELETE' }),
+    getReplies: (commentId: string, page = 1, pageSize = 20) => 
+      api.request(`/comment/${commentId}/replies?pageNumber=${page}&pageSize=${pageSize}`),
   },
 
   communities: {
@@ -110,5 +131,11 @@ export const api = {
     getMy: () => api.request('/community/my'),
     join: (communityId: string) => api.request(`/community/${communityId}/join`, { method: 'POST' }),
     leave: (communityId: string) => api.request(`/community/${communityId}/leave`, { method: 'POST' }),
+  },
+
+  search: {
+    all: (query: string) => api.request(`/search?searchTerm=${encodeURIComponent(query)}`),
+    posts: (query: string) => api.request(`/search/posts?q=${encodeURIComponent(query)}`),
+    users: (query: string) => api.request(`/search/users?q=${encodeURIComponent(query)}`),
   },
 };
