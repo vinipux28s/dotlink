@@ -154,6 +154,39 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
     }
   };
 
+  const handleChangePassword = async () => {
+    if (accountForm.newPassword !== accountForm.confirmPassword) {
+      alert('New passwords do not match');
+      return;
+    }
+    if (!accountForm.currentPassword || !accountForm.newPassword) {
+      alert('Please fill in all password fields');
+      return;
+    }
+    setLoading(true);
+    try {
+      await api.users.changePassword(accountForm.currentPassword, accountForm.newPassword);
+      showSuccess('Password changed successfully');
+      setAccountForm(prev => ({ ...prev, currentPassword: '', newPassword: '', confirmPassword: '' }));
+    } catch (error: any) {
+      alert(error.message || 'Failed to change password');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleUpdateEmail = async () => {
+    setLoading(true);
+    try {
+      await api.users.updateProfile({ email: accountForm.email });
+      showSuccess('Email updated successfully');
+    } catch (error: any) {
+      alert(error.message || 'Failed to update email');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const showSuccess = (msg: string) => {
     setSuccessMsg(msg);
     setTimeout(() => setSuccessMsg(''), 3000);
@@ -304,7 +337,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
             value={accountForm.email}
             onChange={(e) => setAccountForm({ ...accountForm, email: e.target.value })}
           />
-          <GlassButton variant="secondary">Update</GlassButton>
+          <GlassButton variant="secondary" onClick={handleUpdateEmail} disabled={loading}>Update</GlassButton>
         </div>
       </div>
 
@@ -333,7 +366,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ onBack, onLogout }) 
           />
         </div>
         <div className="flex justify-end">
-          <GlassButton variant="secondary">Update Password</GlassButton>
+          <GlassButton variant="secondary" onClick={handleChangePassword} disabled={loading}>Update Password</GlassButton>
         </div>
       </div>
 
