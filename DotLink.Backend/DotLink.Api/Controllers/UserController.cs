@@ -50,7 +50,7 @@ namespace DotLink.Api.Controllers
         {
             var skip = (pageNumber - 1) * pageSize;
             var posts = await _postRepository.GetByOwnerIdAsync(id, skip, pageSize);
-            var postDtos = posts.Select(p => _mapperService.MapToPostDTO(p, TryGetUserId(out var userId) ? userId : (Guid?)null)).ToList();
+            var postDtos = posts.Select(p => _mapperService.MapToPostDTO(p)).ToList();
             return Ok(new { items = postDtos, page = pageNumber, pageSize });
         }
 
