@@ -125,6 +125,7 @@ try
     builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
     builder.Services.AddScoped<ITwoFactorService, TwoFactorService>();
     builder.Services.AddScoped<IKarmaService, KarmaService>();
+    builder.Services.AddScoped<IAIService, GroqAIService>();
 
     builder.Services.AddTransient<IEmailService, EmailServiceConsole>();
     builder.Services.AddTransient<IDTOMapperService, DTOMapperService>();
