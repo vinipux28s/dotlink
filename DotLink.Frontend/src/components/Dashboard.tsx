@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { GlassCard } from './GlassCard';
 import { CommunityCreation } from './CommunityCreation';
 import { api } from '../services/api';
@@ -67,7 +66,6 @@ export const Dashboard: React.FC<{
   onViewMessages?: () => void;
   onViewNotifications?: () => void;
 }> = ({ onCreatePost, onViewProfile, onViewSettings, onViewMessages, onViewNotifications }) => {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'home' | 'trending'>('home');
   const [expandedPost, setExpandedPost] = useState<string | null>(null);
   const [hoveredComment, setHoveredComment] = useState<string | null>(null);
@@ -429,7 +427,7 @@ export const Dashboard: React.FC<{
         <div className="flex items-center gap-3">
           <div 
             className="text-3xl cursor-pointer hover:opacity-80 transition-opacity"
-            onClick={() => navigate(`/profile/${post.author.username}`)}
+            onClick={() => console.log(`Navigate to profile: ${post.author.username}`)}
           >
             {post.author.avatar}
           </div>
@@ -437,7 +435,7 @@ export const Dashboard: React.FC<{
             <div className="flex items-center gap-2">
               <span 
                 className="font-semibold text-off-white cursor-pointer hover:text-primary transition-colors"
-                onClick={() => navigate(`/profile/${post.author.username}`)}
+                onClick={() => console.log(`Navigate to profile: ${post.author.username}`)}
               >
                 {post.author.username}
               </span>
@@ -450,7 +448,7 @@ export const Dashboard: React.FC<{
               )}
             </div>
             <div className="flex items-center gap-2 text-sm text-off-white/60">
-              <span className="cursor-pointer hover:text-primary transition-colors" onClick={() => navigate(`/community/${post.community}`)}>r/{post.community}</span>
+              <span className="cursor-pointer hover:text-primary transition-colors" onClick={() => console.log(`Navigate to community: ${post.community}`)}>r/{post.community}</span>
               <span>•</span>
               <span>{post.timestamp}</span>
             </div>
@@ -838,7 +836,10 @@ export const Dashboard: React.FC<{
       {showCreateCommunity && (
         <CommunityCreation
           onClose={() => setShowCreateCommunity(false)}
-          onSuccess={(name) => navigate(`/community/${name}`)}
+          onSuccess={(name) => {
+            console.log(`Community created: ${name}`);
+            setShowCreateCommunity(false);
+          }}
         />
       )}
     </div>
