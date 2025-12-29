@@ -9,6 +9,8 @@ type AuthView = 'login' | 'register' | 'recover-identify' | 'recover-verify' | '
 export const AuthPage: React.FC<{ onComplete: (shouldOnboard?: boolean) => void }> = ({ onComplete }) => {
   const [view, setView] = useState<AuthView>('login');
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [resetToken, setResetToken] = useState('');
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -83,6 +85,56 @@ export const AuthPage: React.FC<{ onComplete: (shouldOnboard?: boolean) => void 
       } catch (error: any) {
         setErrors({ ...errors, form: error.message });
       }
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!formData.email || errors.email) return;
+    setLoading(true);
+    try {
+      await api.auth.forgotPassword(formData.email);
+      setSuccess({ ...success, form: 'Recovery email sent! Check your inbox.' });
+      setView('recover-verify');
+    } catch (error: any) {
+      setErrors({ ...errors, form: error.message || 'Failed to send recovery email' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyCode = () => {
+    // In a real implementation, the backend would validate the code and return a reset token
+    // For now, using the code as the reset token
+    if (formData.verificationCode.length === 6) {
+      setResetToken(formData.verificationCode);
+      setView('recover-reset');
+    }
+  };
+
+  const handleResetPassword = async () => {
+    if (!formData.newPassword || formData.newPassword !== formData.confirmPassword) return;
+    setLoading(true);
+    try {
+      await api.auth.resetPassword(resetToken, formData.newPassword);
+      setSuccess({ ...success, form: 'Password reset successfully! Please log in.' });
+      setFormData({ ...formData, password: '', newPassword: '', confirmPassword: '', verificationCode: '' });
+      setView('login');
+    } catch (error: any) {
+      setErrors({ ...errors, form: error.message || 'Failed to reset password' });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    setLoading(true);
+    try {
+      await api.auth.forgotPassword(formData.email);
+      setSuccess({ ...success, form: 'New code sent!' });
+    } catch (error: any) {
+      setErrors({ ...errors, form: error.message || 'Failed to resend code' });
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -306,13 +358,24 @@ export const AuthPage: React.FC<{ onComplete: (shouldOnboard?: boolean) => void 
         success={success.email}
       />
 
+      {errors.form && (
+        <div className="bg-red-500/10 border border-red-500/50 text-red-500 p-3 rounded-lg text-sm">
+          {errors.form}
+        </div>
+      )}
+      {success.form && (
+        <div className="bg-green-500/10 border border-green-500/50 text-green-500 p-3 rounded-lg text-sm">
+          {success.form}
+        </div>
+      )}
+
       <GlassButton
         variant="primary"
         className="w-full"
-        onClick={() => setView('recover-verify')}
-        disabled={!formData.email || !!errors.email}
+        onClick={handleForgotPassword}
+        disabled={!formData.email || !!errors.email || loading}
       >
-        Continue
+        {loading ? 'Sending...' : 'Continue'}
       </GlassButton>
     </div>
   );
@@ -340,17 +403,27 @@ export const AuthPage: React.FC<{ onComplete: (shouldOnboard?: boolean) => void 
         maxLength={6}
       />
 
+      {errors.form && (
+        <div className="bg-red-500/10 border border-red-500/50 text-red-500 p-3 rounded-lg text-sm">
+          {errors.form}
+        </div>
+      )}
+
       <GlassButton
         variant="primary"
         className="w-full"
-        onClick={() => setView('recover-reset')}
+        onClick={handleVerifyCode}
         disabled={formData.verificationCode.length !== 6}
       >
         Verify Code
       </GlassButton>
 
-      <button className="w-full text-center text-primary hover:text-primary/80 text-sm">
-        Resend code
+      <button 
+        className="w-full text-center text-primary hover:text-primary/80 text-sm disabled:opacity-50"
+        onClick={handleResendCode}
+        disabled={loading}
+      >
+        {loading ? 'Sending...' : 'Resend code'}
       </button>
     </div>
   );
@@ -387,14 +460,25 @@ export const AuthPage: React.FC<{ onComplete: (shouldOnboard?: boolean) => void 
         onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
       />
 
+      {errors.form && (
+        <div className="bg-red-500/10 border border-red-500/50 text-red-500 p-3 rounded-lg text-sm">
+          {errors.form}
+        </div>
+      )}
+      {success.form && (
+        <div className="bg-green-500/10 border border-green-500/50 text-green-500 p-3 rounded-lg text-sm">
+          {success.form}
+        </div>
+      )}
+
       <GlassButton
         variant="primary"
         className="w-full"
-        onClick={onComplete}
-        disabled={!formData.newPassword || formData.newPassword !== formData.confirmPassword}
+        onClick={handleResetPassword}
+        disabled={!formData.newPassword || formData.newPassword !== formData.confirmPassword || loading}
       >
         <Lock size={18} className="inline mr-2" />
-        Reset Password
+        {loading ? 'Resetting...' : 'Reset Password'}
       </GlassButton>
     </div>
   );
