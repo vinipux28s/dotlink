@@ -96,7 +96,7 @@ namespace DotLink.Application.Features.Comments.CreateComment
                 // Notify post owner
                 if (postExists.OwnerId != request.UserId)
                 {
-                    await _liveActivityService.NotifyUserAsync(postExists.OwnerId.ToString(), activity);
+                    await _liveActivityService.NotifyUserAsync(postExists.OwnerId, activity);
                 }
             }
 

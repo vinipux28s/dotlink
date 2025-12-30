@@ -98,7 +98,7 @@ namespace DotLink.Application.Features.Chat.SendMessage
                 Action = "sent a message",
                 TargetId = request.RecipientId.ToString()
             };
-            await _liveActivityService.NotifyUserAsync(request.RecipientId.ToString(), activity);
+            await _liveActivityService.NotifyUserAsync(request.RecipientId, activity);
 
             _logger.LogInformation("Message sent from {SenderId} to {RecipientId}", request.SenderId, request.RecipientId);
 

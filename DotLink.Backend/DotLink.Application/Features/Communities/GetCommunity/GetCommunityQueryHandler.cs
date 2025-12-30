@@ -1,6 +1,7 @@
 using DotLink.Application.DTOs;
 using DotLink.Application.Exceptions;
 using DotLink.Application.Repositories;
+using DotLink.Domain.Entities;
 using MediatR;
 using System.Threading;
 using System.Threading.Tasks;

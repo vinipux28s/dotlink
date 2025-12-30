@@ -135,7 +135,7 @@ namespace DotLink.Application.Features.Posts.CastVote
                 // Notify post owner
                 if (post.OwnerId != request.UserId)
                 {
-                    await _liveActivityService.NotifyUserAsync(post.OwnerId.ToString(), activity);
+                    await _liveActivityService.NotifyUserAsync(post.OwnerId, activity);
                 }
             }
 
