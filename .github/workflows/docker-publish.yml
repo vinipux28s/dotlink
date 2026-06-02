@@ -24,7 +24,7 @@ jobs:
     - name: Build and push
       uses: docker/build-push-action@v5
       with:
-        context: .
-        file: Dockerfile
+        context: ./DotLink.Backend
+        file: ./DotLink.Backend/Dockerfile
         push: true
         tags: vinipux28/dotlink-app:latest
