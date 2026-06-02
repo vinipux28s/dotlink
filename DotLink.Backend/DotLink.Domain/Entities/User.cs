@@ -24,6 +24,7 @@ namespace DotLink.Domain.Entities
         public string? Location { get; private set; }
         public string? Website { get; private set; }
         public string? Skills { get; private set; } // Stored as JSON
+        public string? Interests { get; private set; } // Stored as JSON - for feed personalization
         public bool IsVerified { get; private set; } = false;
         public int Karma { get; private set; } = 0;
 
@@ -39,6 +40,9 @@ namespace DotLink.Domain.Entities
         public string? PasswordResetToken { get; private set; }
         public DateTime? PasswordResetTokenExpiry { get; private set; }
 
+        // Two-Factor Authentication
+        public bool TwoFactorEnabled { get; private set; } = false;
+        public string? TwoFactorSecretKey { get; private set; }
 
         public ICollection<Post> Posts { get; private set; } = new List<Post>();
         public ICollection<Comment> Comments { get; private set; } = new List<Comment>();
@@ -92,6 +96,30 @@ namespace DotLink.Domain.Entities
         public void UpdateBio(string? bio)
         {
             Bio = bio;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void UpdateLocation(string? location)
+        {
+            Location = location;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void UpdateWebsite(string? website)
+        {
+            Website = website;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void UpdateSkills(string? skills)
+        {
+            Skills = skills;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void UpdateInterests(string? interests)
+        {
+            Interests = interests;
             UpdatedAt = DateTime.UtcNow;
         }
 
@@ -188,6 +216,41 @@ namespace DotLink.Domain.Entities
         {
             SuspendedUntil = null;
             SuspensionReason = String.Empty;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        // Two-Factor Authentication management
+        public void SetupTwoFactor(string secretKey)
+        {
+            TwoFactorSecretKey = secretKey;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void EnableTwoFactor()
+        {
+            if (string.IsNullOrEmpty(TwoFactorSecretKey))
+                throw new InvalidOperationException("Cannot enable 2FA without setting up a secret key first.");
+            TwoFactorEnabled = true;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void DisableTwoFactor()
+        {
+            TwoFactorEnabled = false;
+            TwoFactorSecretKey = null;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        // Karma management
+        public void AddKarma(int amount)
+        {
+            Karma += amount;
+            UpdatedAt = DateTime.UtcNow;
+        }
+
+        public void SubtractKarma(int amount)
+        {
+            Karma = Math.Max(0, Karma - amount);
             UpdatedAt = DateTime.UtcNow;
         }
 

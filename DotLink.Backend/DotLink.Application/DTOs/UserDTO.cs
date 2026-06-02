@@ -25,6 +25,12 @@ namespace DotLink.Application.DTOs
 
         public int FollowersCount { get; set; }
         public int FollowingCount { get; set; }
+        public int PostsCount { get; set; }
+        public int CommentsCount { get; set; }
+        public int CommunitiesCount { get; set; }
+        
+        public bool TwoFactorEnabled { get; set; }
+        public string? Interests { get; set; }
 
         public DateTime? UpdatedAt { get; set; }
         public DateTime CreatedAt { get; set; }

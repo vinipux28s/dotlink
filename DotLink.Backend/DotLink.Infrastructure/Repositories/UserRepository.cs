@@ -24,6 +24,16 @@ namespace DotLink.Infrastructure.Repositories
             return _context.Users.FindAsync(userId).AsTask();
         }
 
+        public Task<User?> GetByIdWithDetailsAsync(Guid userId)
+        {
+            return _context.Users
+                .Include(u => u.Posts)
+                .Include(u => u.Comments)
+                .Include(u => u.Followers)
+                .Include(u => u.Following)
+                .FirstOrDefaultAsync(u => u.Id == userId);
+        }
+
         public Task<User?> GetByEmailAsync(string email)
         {
             return _context.Users

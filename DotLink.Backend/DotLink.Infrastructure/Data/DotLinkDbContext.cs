@@ -22,6 +22,10 @@ namespace DotLink.Infrastructure.Data
         public DbSet<UserFollow> UserFollows { get; set; }
         public DbSet<Role> Roles { get; set; }
         public DbSet<UserRole> UserRoles { get; set; }
+        public DbSet<Conversation> Conversations { get; set; }
+        public DbSet<Message> Messages { get; set; }
+        public DbSet<Community> Communities { get; set; }
+        public DbSet<CommunityMember> CommunityMembers { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -112,7 +116,72 @@ namespace DotLink.Infrastructure.Data
                 entity.HasOne(ur => ur.Role)
                       .WithMany(r => r.UserRoles)
                       .HasForeignKey(ur => ur.RoleId);
-            });               
+            });
+
+            modelBuilder.Entity<Conversation>(entity =>
+            {
+                entity.HasKey(c => c.Id);
+
+                entity.HasOne(c => c.User1)
+                      .WithMany()
+                      .HasForeignKey(c => c.User1Id)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(c => c.User2)
+                      .WithMany()
+                      .HasForeignKey(c => c.User2Id)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(c => new { c.User1Id, c.User2Id }).IsUnique();
+            });
+
+            modelBuilder.Entity<Message>(entity =>
+            {
+                entity.HasKey(m => m.Id);
+
+                entity.HasOne(m => m.Conversation)
+                      .WithMany(c => c.Messages)
+                      .HasForeignKey(m => m.ConversationId)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(m => m.Sender)
+                      .WithMany()
+                      .HasForeignKey(m => m.SenderId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                entity.Property(m => m.Content).HasMaxLength(2000).IsRequired();
+                entity.HasIndex(m => new { m.ConversationId, m.SentAt });
+            });
+
+            modelBuilder.Entity<Community>(entity =>
+            {
+                entity.HasKey(c => c.Id);
+
+                entity.HasOne(c => c.Creator)
+                      .WithMany()
+                      .HasForeignKey(c => c.CreatorId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(c => c.Name).IsUnique();
+                entity.Property(c => c.Name).HasMaxLength(50).IsRequired();
+                entity.Property(c => c.DisplayName).HasMaxLength(100).IsRequired();
+                entity.Property(c => c.Description).HasMaxLength(500);
+            });
+
+            modelBuilder.Entity<CommunityMember>(entity =>
+            {
+                entity.HasKey(cm => new { cm.CommunityId, cm.UserId });
+
+                entity.HasOne(cm => cm.Community)
+                      .WithMany(c => c.Members)
+                      .HasForeignKey(cm => cm.CommunityId)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(cm => cm.User)
+                      .WithMany()
+                      .HasForeignKey(cm => cm.UserId)
+                      .OnDelete(DeleteBehavior.Cascade);
+            });
 
             base.OnModelCreating(modelBuilder);
         }

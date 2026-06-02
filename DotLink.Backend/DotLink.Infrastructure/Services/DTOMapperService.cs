@@ -7,12 +7,29 @@ using System.Threading.Tasks;
 using DotLink.Application.DTOs;
 using DotLink.Domain.Entities;
 using DotLink.Application.Services;
+using Markdig;
 
 namespace DotLink.Infrastructure.Services
 {
     public class DTOMapperService : IDTOMapperService
     {
-        public DTOMapperService() { }
+        private readonly MarkdownPipeline _markdownPipeline;
+        
+        public DTOMapperService() 
+        {
+            _markdownPipeline = new MarkdownPipelineBuilder()
+                .UseAdvancedExtensions()
+                .UseSoftlineBreakAsHardlineBreak()
+                .Build();
+        }
+
+        private string RenderMarkdown(string? content)
+        {
+            if (string.IsNullOrEmpty(content))
+                return string.Empty;
+            
+            return Markdown.ToHtml(content, _markdownPipeline);
+        }
 
         public UserDTO MapToUserDTO(User user)
         {
@@ -33,7 +50,12 @@ namespace DotLink.Infrastructure.Services
                 Karma = user.Karma,
                 FollowersCount = user.Followers?.Count ?? 0,
                 FollowingCount = user.Following?.Count ?? 0,
-                CreatedAt = user.CreatedAt
+                PostsCount = user.Posts?.Count ?? 0,
+                CommentsCount = user.Comments?.Count ?? 0,
+                TwoFactorEnabled = user.TwoFactorEnabled,
+                Interests = user.Interests,
+                CreatedAt = user.CreatedAt,
+                UpdatedAt = user.UpdatedAt
             };
         }
 
@@ -56,6 +78,7 @@ namespace DotLink.Infrastructure.Services
                 Id = post.Id,
                 Title = post.Title,
                 Content = post.Content,
+                ContentHtml = RenderMarkdown(post.Content),
                 Tags = post.Tags,
                 Community = post.Community,
                 ScheduledDate = post.ScheduledDate,
@@ -74,6 +97,14 @@ namespace DotLink.Infrastructure.Services
                 Id = post.Id,
                 Title = post.Title,
                 Content = post.Content,
+                ContentHtml = RenderMarkdown(post.Content),
+                Tags = post.Tags,
+                Community = post.Community,
+                MediaItems = post.MediaItems,
+                SharesCount = post.SharesCount,
+                UpVotes = post.PostVotes?.Count(v => v.IsUpvote) ?? 0,
+                DownVotes = post.PostVotes?.Count(v => !v.IsUpvote) ?? 0,
+                CommentsCount = post.Comments?.Count ?? 0,
                 Owner = MapToUserDTOPartial(post.Owner),
                 CreatedAt = post.CreatedAt,
             };

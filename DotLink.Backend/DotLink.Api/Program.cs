@@ -43,24 +43,36 @@ try
     builder.Host.UseSerilog();
 
     builder.Services.AddScoped<IJwtService, JwtService>();
+    
+    // Configure file storage service based on settings
     builder.Services.AddScoped<IFileStorageService>(provider =>
     {
-        var env = provider.GetRequiredService<IWebHostEnvironment>();
-
         var storageSettings = builder.Configuration.GetSection("StorageSettings");
-        var relativePathSegment = storageSettings["LocalStoragePath"] ?? "uploads";
+        var storageProvider = storageSettings["Provider"] ?? "Local";
 
-        // Prefer WebRootPath, fallback to ContentRootPath, then current directory
-        var localStorageRoot = env.WebRootPath ?? env.ContentRootPath ?? Directory.GetCurrentDirectory();
-
-        var localStoragePath = Path.Combine(localStorageRoot, relativePathSegment);
-
-        if (!Directory.Exists(localStoragePath))
+        if (storageProvider.Equals("Cloudinary", StringComparison.OrdinalIgnoreCase))
         {
-            Directory.CreateDirectory(localStoragePath);
-        }
+            var cloudinarySettings = builder.Configuration.GetSection("Cloudinary");
+            var cloudName = cloudinarySettings["CloudName"] ?? throw new InvalidOperationException("Cloudinary CloudName not configured");
+            var apiKey = cloudinarySettings["ApiKey"] ?? throw new InvalidOperationException("Cloudinary ApiKey not configured");
+            var apiSecret = cloudinarySettings["ApiSecret"] ?? throw new InvalidOperationException("Cloudinary ApiSecret not configured");
 
-        return new LocalFileStorageService(localStoragePath);
+            return new CloudinaryFileStorageService(cloudName, apiKey, apiSecret);
+        }
+        else
+        {
+            var env = provider.GetRequiredService<IWebHostEnvironment>();
+            var relativePathSegment = storageSettings["LocalStoragePath"] ?? "uploads";
+            var localStorageRoot = env.WebRootPath ?? env.ContentRootPath ?? Directory.GetCurrentDirectory();
+            var localStoragePath = Path.Combine(localStorageRoot, relativePathSegment);
+
+            if (!Directory.Exists(localStoragePath))
+            {
+                Directory.CreateDirectory(localStoragePath);
+            }
+
+            return new LocalFileStorageService(localStoragePath);
+        }
     });
 
 
@@ -107,11 +119,19 @@ try
     builder.Services.AddScoped<IUserRepository, UserRepository>();
     builder.Services.AddScoped<IPostVoteRepository, PostVoteRepository>();
     builder.Services.AddScoped<ICommentRepository, CommentRepository>();
+    builder.Services.AddScoped<IConversationRepository, ConversationRepository>();
+    builder.Services.AddScoped<IMessageRepository, MessageRepository>();
+    builder.Services.AddScoped<ICommunityRepository, CommunityRepository>();
     builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+    builder.Services.AddScoped<ITwoFactorService, TwoFactorService>();
+    builder.Services.AddScoped<IKarmaService, KarmaService>();
+    builder.Services.AddScoped<IAIService, GroqAIService>();
 
     builder.Services.AddTransient<IEmailService, EmailServiceConsole>();
     builder.Services.AddTransient<IDTOMapperService, DTOMapperService>();
     builder.Services.AddTransient<INotificationService, DotLink.Api.Services.SignalRNotificationService>();
+    builder.Services.AddTransient<ILiveActivityService, DotLink.Api.Services.LiveActivityService>();
+    builder.Services.AddTransient<IChatService, DotLink.Api.Services.ChatService>();
     builder.Services.AddTransient<IBackgroundJobService, HangfireJobService>();
 
     builder.Services.AddHangfire(configuration => configuration
@@ -222,6 +242,7 @@ try
 
     app.MapControllers();
     app.MapHub<DotLink.Api.Hubs.NotificationHub>("/hubs/notifications");
+    app.MapHub<DotLink.Api.Hubs.ChatHub>("/hubs/chat");
 
     app.Run();
 }

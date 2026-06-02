@@ -3,6 +3,7 @@ using DotLink.Application.DTOs;
 using DotLink.Application.Features.Users.ChangePassword;
 using DotLink.Application.Features.Users.RemoveProfilePicture;
 using DotLink.Application.Features.Users.UploadProfilePicture;
+using DotLink.Application.Features.Users.UpdateUserProfile;
 using DotLink.Application.Features.Users.FollowUser;
 using DotLink.Application.Features.Users.UnfollowUser;
 using DotLink.Application.Features.Users.GetFollowers;
@@ -23,12 +24,14 @@ namespace DotLink.Api.Controllers
     {
         private readonly IMediator _mediator;
         private readonly IUserRepository _userRepository;
+        private readonly IPostRepository _postRepository;
         private readonly IDTOMapperService _mapperService;
 
-        public UserController(IMediator mediator, IUserRepository userRepository, IDTOMapperService mapperService)
+        public UserController(IMediator mediator, IUserRepository userRepository, IPostRepository postRepository, IDTOMapperService mapperService)
         {
             _mediator = mediator;
             _userRepository = userRepository;
+            _postRepository = postRepository;
             _mapperService = mapperService;
         }
 
@@ -37,8 +40,18 @@ namespace DotLink.Api.Controllers
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetUserById(Guid id)
         {
-            var user = await _userRepository.GetByIdAsync(id);
+            var user = await _userRepository.GetByIdWithDetailsAsync(id);
             return user == null ? NotFound() : Ok(_mapperService.MapToUserDTO(user));
+        }
+
+        [HttpGet("{id:guid}/posts")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetUserPosts(Guid id, [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10)
+        {
+            var skip = (pageNumber - 1) * pageSize;
+            var posts = await _postRepository.GetByOwnerIdAsync(id, skip, pageSize);
+            var postDtos = posts.Select(p => _mapperService.MapToPostDTO(p)).ToList();
+            return Ok(new { items = postDtos, page = pageNumber, pageSize });
         }
 
         [HttpGet("{id:guid}/stats")]
@@ -57,7 +70,7 @@ namespace DotLink.Api.Controllers
         {
             if (!TryGetUserId(out var userId)) return Unauthorized();
 
-            var user = await _userRepository.GetByIdAsync(userId);
+            var user = await _userRepository.GetByIdWithDetailsAsync(userId);
             return user == null ? NotFound() : Ok(_mapperService.MapToUserDTO(user));
         }
 

@@ -1,94 +1,183 @@
-# 🚀 DotLink API
+# DotLink
 
-DotLink is a social network backend service built with **ASP.NET Core** following the **Clean Architecture (CQRS)** pattern, utilizing **MediatR** for robust command and query handling.
+DotLink is a full-stack social platform for developer communities. It combines a modern React client with a Clean Architecture ASP.NET Core backend to deliver personalized feeds, profile-driven networking, real-time messaging, communities, moderation tooling, and AI-assisted content workflows.
 
----
+This repository started as a backend-focused project and has evolved into a broader product build. It now reflects both product thinking and engineering depth: API design, domain modeling, CQRS, real-time communication, caching, file handling, background jobs, and a polished frontend experience.
 
-## 🌟 Key Features
+## Why it stands out
 
-* **Clean Architecture (CQRS):** Clear separation of concerns with distinct layers and dedicated MediatR handlers for Commands (write) and Queries (read).
-* **PostgreSQL & Entity Framework Core:** Reliable data persistence layer.
-* **JWT Authentication:** Secure token-based authentication for all protected endpoints.
-* **FluentValidation:** Comprehensive validation pipeline integrated into the MediatR behaviors for enforcing business rules.
-* **Local File Storage:** Infrastructure for storing user profile pictures, easily swappable with cloud storage providers (e.g., AWS S3 or Azure Blob Storage).
+- Full-stack product, not just an API demo.
+- Real user flows: onboarding, authentication, profile setup, posting, commenting, following, messaging, and community creation.
+- Real-time features powered by SignalR for chat, notifications, and live activity.
+- Thoughtful backend structure with CQRS, MediatR, validation pipelines, repository abstractions, and layered architecture.
+- Extensible infrastructure for local or Cloudinary-backed media storage, Redis caching, Hangfire jobs, and AI integrations.
 
----
+## Product Highlights
 
-## 🛠️ Technologies & Dependencies
+### Social Experience
 
-| Category | Technology | Purpose |
-| :--- | :--- | :--- |
-| **Framework** | ASP.NET Core 8+ | Primary API framework. |
-| **Database** | PostgreSQL | Robust relational database. |
-| **ORM** | Entity Framework Core | Database interaction and migrations. |
-| **Pattern** | MediatR (CQRS) | Implementing Command and Query separation. |
-| **Validation** | FluentValidation | Input and business logic validation. |
-| **Security** | JWT Bearer | Token authentication scheme. |
-| **Documentation** | Swashbuckle (Swagger) | Interactive API documentation. |
+- Personalized feed for signed-in users, with fallback public recent posts.
+- Trending posts and trending tags.
+- Post creation, editing, deletion, voting, commenting, and threaded replies.
+- User profiles with bio, location, website, skills, profile images, followers, followings, and profile stats.
+- Community discovery, community creation, join/leave flows, and trending communities.
+- Lightweight leaderboard and karma-oriented social signals.
 
----
+### Real-Time Features
 
-## 🏗️ Project Structure (Clean Architecture)
+- Direct messaging with conversation and message history endpoints.
+- SignalR chat hub for live messages and typing activity.
+- SignalR notification hub for live activity and notification events.
 
-The solution is organized into logical layers, ensuring minimal dependencies flowing inward:
+### Security and Moderation
 
-* **`DotLink.Api` (Presentation):** Contains controllers, dependency injection configuration, middleware, and Swagger setup. Maps HTTP requests to Commands and Queries.
-* **`DotLink.Application` (Application Core):** Defines all **Commands**, **Queries**, their corresponding **Handlers**, repository interfaces, and **FluentValidation** rules.
-* **`DotLink.Domain` (Domain Core):** Contains the core business entities (`User`, `Post`, `Comment`) and business rules.
-* **`DotLink.Infrastructure` (Infrastructure):** Provides concrete implementations for repository interfaces (using EF Core) and external services (`LocalFileStorageService`, `JwtService`).
+- JWT authentication.
+- Two-factor authentication setup, enable, disable, and 2FA login flow.
+- Password recovery and reset flow.
+- Role-based admin actions for banning, unbanning, suspending, and lifting suspensions.
+- Middleware support for handling banned users consistently.
 
----
+### Creator and Platform Tooling
 
-## ⚙️ Setup and Running Locally
+- Media uploads and profile picture uploads.
+- Local file serving with a storage abstraction that can switch to Cloudinary.
+- AI-powered post analysis through a Groq-backed service.
+- Hangfire integration for background jobs.
+- Redis-backed caching support.
+- Swagger for API exploration during development.
 
-### 1. Prerequisites
+## Tech Stack
 
-* [.NET SDK 8.0+](https://dotnet.microsoft.com/download)
-* PostgreSQL server instance.
+### Frontend
 
-### 2. Configuration
+- React 18
+- TypeScript
+- Vite
+- SignalR client
+- Radix UI primitives
+- Recharts
 
-1.  **Database Connection:** Update the `"DefaultConnection"` in `appsettings.json` and `appsettings.Development.json` for your PostgreSQL instance.
-2.  **JWT Settings:** Configure the `"Jwt"` section with a strong secret key, issuer, and audience.
-3.  **Storage Path:** Ensure the `StorageSettings:LocalStoragePath` is set (e.g., `"uploads"`).
+### Backend
 
-### 3. Database Initialization
+- ASP.NET Core 8
+- Entity Framework Core
+- PostgreSQL
+- MediatR
+- FluentValidation
+- SignalR
+- Hangfire
+- Redis
+- Serilog
 
-Navigate to the directory containing the solution file and apply migrations:
+## Architecture
 
-```bash
-dotnet ef database update --project DotLink.Infrastructure
+The backend follows a layered structure:
+
+- `DotLink.Api`: controllers, hubs, middleware, composition root, Swagger, auth wiring.
+- `DotLink.Application`: CQRS commands and queries, validators, DTOs, interfaces, pipeline behaviors.
+- `DotLink.Domain`: core entities and business model.
+- `DotLink.Infrastructure`: EF Core persistence, repositories, identity helpers, storage, JWT, AI, email, and background services.
+
+The frontend is a separate React application in `DotLink.Frontend`, with screens for authentication, onboarding, dashboard feed, messaging, notifications, settings, profile management, post creation, and community creation.
+
+## Repository Structure
+
+```text
+DotLink/
++-- DotLink.Backend/
+|   +-- DotLink.Api/
+|   +-- DotLink.Application/
+|   +-- DotLink.Domain/
+|   +-- DotLink.Infrastructure/
+|   `-- tests/
++-- DotLink.Frontend/
+`-- scripts/
 ```
 
-# 4. Running the Application 🚀
+## Running Locally
 
-Navigate to the API project directory (**DotLink.Api**) and run:
+### Prerequisites
+
+- .NET 8 SDK
+- Node.js 18+
+- PostgreSQL
+- Redis
+
+### Backend setup
+
+1. Use `DotLink.Backend/DotLink.Api/appsettings.Example.json` as the template for your local `DotLink.Backend/DotLink.Api/appsettings.json`, then fill in the required secrets.
+2. Update:
+   - `ConnectionStrings:DefaultConnection`
+   - `Jwt`
+   - `Redis:ConnectionString`
+   - `Groq:ApiKey`
+   - `StorageSettings`
+   - `Cloudinary` if you want cloud media storage
+3. Apply database migrations:
 
 ```bash
-dotnet watch run
+dotnet ef database update --project DotLink.Backend/DotLink.Infrastructure --startup-project DotLink.Backend/DotLink.Api
 ```
 
-The application will be available at the address shown in the console (e.g., **http://localhost:5024**).
+4. Run the API:
 
----
+```bash
+dotnet run --project DotLink.Backend/DotLink.Api
+```
 
-## 📚 API Documentation (Swagger)
+By default the API runs on `http://localhost:5024`, and Swagger is available in development at `http://localhost:5024/swagger`.
 
-The interactive API documentation is automatically generated by Swashbuckle and can be accessed at:
+### Frontend setup
 
-👉 **http://localhost:5024/swagger**
+1. Install dependencies:
 
-> **Note:** The Swagger UI is configured to **persist your authentication token in Local Storage**, so the token will not be lost when the server restarts.
+```bash
+cd DotLink.Frontend
+npm install
+```
 
----
+2. Start the client:
 
-## 🖼️ File Handling
+```bash
+npm run dev
+```
 
-* **Upload:** Use the `POST /api/user/picture` endpoint with **multipart/form-data**.
-* **Retrieve:** Files are served publicly via the `FileController`. To retrieve a profile picture, use the key returned after upload: `GET /api/file/{fileKey}` (e.g., `/api/file/profile-pics/guid.png`).
+The Vite dev server is configured for `http://localhost:3000`.
 
----
+## Docker
 
-## 🤝 Contributing
+The repository includes a `docker-compose.yml` that provisions:
 
-If you wish to contribute or notice any bugs, please feel free to **open an Issue** or **submit a Pull Request**.
+- DotLink API
+- PostgreSQL
+- Redis
+- Seq
+
+Run it with:
+
+```bash
+docker compose up --build
+```
+
+## Testing
+
+Backend tests currently cover parts of the repository and DTO mapping layers:
+
+```bash
+dotnet test DotLink.Backend/DotLink.sln
+```
+
+## Recruiter Notes
+
+This project demonstrates:
+
+- Building a multi-project .NET solution with clear boundaries and extensible infrastructure.
+- Translating backend capabilities into end-user product flows instead of stopping at CRUD.
+- Combining synchronous API design with real-time delivery patterns.
+- Working across authentication, authorization, data modeling, caching, messaging, storage, moderation, and UI implementation in one product.
+
+## Next Areas of Growth
+
+- Expand automated test coverage across frontend flows and more application features.
+- Tighten frontend route/state architecture beyond the current view-driven shell.
+- Add stronger production deployment configuration and environment management.

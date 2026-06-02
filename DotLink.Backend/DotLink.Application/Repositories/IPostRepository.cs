@@ -13,5 +13,6 @@ namespace DotLink.Application.Repositories
         Task UpdateAsync(Post post);
         Task DeleteAsync(Post post);
         Task<IEnumerable<Post>> GetRecentPostsAsync(int skip, int take);
+        Task<IEnumerable<Post>> GetByOwnerIdAsync(Guid ownerId, int skip, int take);
     }
 }

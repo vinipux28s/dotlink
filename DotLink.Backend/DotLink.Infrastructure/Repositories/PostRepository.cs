@@ -59,11 +59,28 @@ namespace DotLink.Infrastructure.Repositories
         {
             return await _context.Posts
                                  .Include(p => p.Owner)
+                                 .Include(p => p.PostVotes)
+                                 .Include(p => p.Comments)
                                  .OrderByDescending(p => p.CreatedAt)
                                  .Skip(skip)    
                                  .Take(take)
                                  .AsNoTracking() // read-only optimization
                                  .ToListAsync();                
+        }
+
+        public async Task<IEnumerable<Post>> GetByOwnerIdAsync(Guid ownerId, int skip, int take)
+        {
+            return await _context.Posts
+                                 .Include(p => p.Owner)
+                                 .Include(p => p.PostVotes)
+                                 .Include(p => p.Comments)
+                                 .Include(p => p.Community)
+                                 .Where(p => p.OwnerId == ownerId)
+                                 .OrderByDescending(p => p.CreatedAt)
+                                 .Skip(skip)
+                                 .Take(take)
+                                 .AsNoTracking()
+                                 .ToListAsync();
         }
 
 

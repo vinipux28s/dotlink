@@ -20,18 +20,18 @@ export const GlassInput = forwardRef<HTMLInputElement, GlassInputProps>(
     return (
       <div className="w-full">
         {label && (
-          <label className="block mb-2 text-off-white/80">{label}</label>
+          <label className="block mb-2 text-foreground/80">{label}</label>
         )}
         <div className={`relative ${getGlowClass()} transition-all duration-300 rounded-xl`}>
           <input
             ref={ref}
             className={`
               w-full px-4 py-3 
-              bg-white/5 
+              bg-card 
               backdrop-blur-md
-              border border-white/10
+              border border-border
               rounded-xl
-              text-off-white placeholder:text-white/40
+              text-foreground placeholder:text-muted-foreground
               transition-all duration-300
               focus:outline-none focus:border-primary/50
               ${error ? 'border-destructive/50' : ''}

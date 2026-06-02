@@ -20,7 +20,7 @@ export const GlassCard: React.FC<GlassCardProps> = ({
         rounded-xl 
         p-6
         transition-all duration-300
-        ${hover ? 'hover:bg-white/10 cursor-pointer' : ''}
+        ${hover ? 'hover:bg-accent cursor-pointer' : ''}
         ${className}
       `}
       onClick={onClick}

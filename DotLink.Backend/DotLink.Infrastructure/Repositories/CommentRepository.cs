@@ -23,6 +23,15 @@ namespace DotLink.Infrastructure.Repositories
             return await _context.Comments.FindAsync(id);
         }
 
+        public async Task<List<Comment>> GetByUserIdAsync(Guid userId)
+        {
+            return await _context.Comments
+                .AsNoTracking()
+                .Where(c => c.OwnerId == userId)
+                .OrderByDescending(c => c.CreatedAt)
+                .ToListAsync();
+        }
+
         public async Task<(List<Comment> Comments, int TotalCount)> GetPaginatedByPostIdAsync(
             Guid postId,
             int pageNumber,
