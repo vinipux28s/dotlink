@@ -4,6 +4,12 @@ DotLink is a full-stack social platform for developer communities. It combines a
 
 This repository started as a backend-focused project and has evolved into a broader product build. It now reflects both product thinking and engineering depth: API design, domain modeling, CQRS, real-time communication, caching, file handling, background jobs, and a polished frontend experience.
 
+## Screenshots
+
+![DotLink dashboard and feed](docs/dotlink_screenshot.png)
+
+![DotLink messaging and social experience](docs/dotlink_screenshot2.png)
+
 ## Why it stands out
 
 - Full-stack product, not just an API demo.
